@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>YouTube Kids Timer</title>
+<style>
+  :root{
+    --bg:#FFF9EC; --card:#FFFFFF; --ink:#1F2937; --muted:#6B7280; --line:#FDE68A;
+    --red:#E62117; --red-dark:#C81E1E; --yellow:#FFC531; --teal:#0EA5A4; --teal-dark:#0B8382;
+    --pill:#FEF3C7; --shadow:0 8px 24px rgba(0,0,0,.08);
+    --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#111827; --card:#1F2937; --ink:#F9FAFB; --muted:#9CA3AF; --line:#374151; --pill:#374151; --shadow:0 8px 24px rgba(0,0,0,.4); }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+  button,input,select{font:inherit}
+  button{min-height:48px}
+  .topbar{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 14px 8px;border-bottom:3px solid var(--yellow)}
+  .timerRow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+  .timerBox{flex:1;min-width:210px;background:var(--ink);color:#fff;border-radius:18px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .timerBox .label{font-size:13px;opacity:.85;font-weight:700;letter-spacing:.02em}
+  .timerBox .time{font-size:38px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .timerBox.warn{background:#B45309}
+  .timerBox.danger{background:var(--red-dark)}
+  .dailyBox{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 14px;min-width:150px;display:flex;flex-direction:column;justify-content:center}
+  .dailyBox .label{font-size:12px;color:var(--muted);font-weight:700}
+  .dailyBox .val{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+  .tabs{display:flex;gap:8px;margin-top:10px}
+  .tab{flex:1;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:12px 8px;font-size:17px;font-weight:800;cursor:pointer;color:var(--ink)}
+  .tab.active{background:var(--red);border-color:var(--red);color:#fff}
+  .tab.parentTab{flex:0 0 auto;padding-left:18px;padding-right:18px}
+  main{max-width:1100px;margin:0 auto;padding:14px}
+  .view{display:none}
+  .view.active{display:block}
+  .card{background:var(--card);border:2px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .searchRow{display:flex;gap:8px;flex-wrap:wrap}
+  .searchRow input[type=text]{flex:1;min-width:200px;font-size:18px;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+  .btn{border:none;border-radius:14px;padding:12px 20px;font-weight:800;font-size:16px;cursor:pointer;background:var(--teal);color:#fff;min-height:52px}
+  .btn:active{transform:scale(.98)}
+  .btn.red{background:var(--red)} .btn.ghost{background:var(--pill);color:var(--ink)} .btn.dark{background:var(--ink);color:#fff}
+  .btn:disabled{opacity:.5}
+  .notice{background:#FEF3C7;border:2px dashed #F59E0B;color:#92400E;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.6;margin-top:12px}
+  @media (prefers-color-scheme: dark){ .notice{background:#451a03;color:#FDE68A;border-color:#B45309} }
+  .notice a{color:inherit;font-weight:800}
+  .playerWrap{margin-top:14px;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:16/9;width:100%;position:relative}
+  .playerWrap iframe,.playerWrap>div{width:100%;height:100%}
+  .playerEmpty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;gap:8px}
+  .playerEmpty .big{font-size:26px;font-weight:900}
+  .playerEmpty .small{font-size:14px;opacity:.8;line-height:1.6}
+  .nowTitle{margin-top:10px;font-size:16px;font-weight:800;line-height:1.4;min-height:22px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:14px}
+  .vcard{background:var(--card);border:2px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;text-align:left;padding:0;width:100%}
+  .vcard img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}
+  .vcard .t{padding:10px 12px;font-size:14px;font-weight:700;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .vcard .c{padding:0 12px 12px;font-size:12px;color:var(--muted)}
+  .msg{margin-top:12px;font-size:14px;color:var(--muted);line-height:1.6;white-space:pre-wrap}
+  .msg.err{color:var(--red);font-weight:700}
+  details.pasteBox{margin-top:14px}
+  details.pasteBox summary{font-weight:800;font-size:15px;cursor:pointer;padding:10px 4px;min-height:44px}
+  /* Shorts */
+  .shortsShell{margin:-14px}
+  .shortsBar{padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap;background:var(--bg)}
+  .shortsBar input{flex:1;min-width:180px;font-size:17px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+  .feed{height:calc(100dvh - 218px);min-height:420px;overflow-y:auto;scroll-snap-type:y mandatory;background:#000;border-radius:0;-webkit-overflow-scrolling:touch}
+  @media (max-width:700px){ .feed{height:calc(100dvh - 260px)} }
+  .shortItem{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;background:#000}
+  .shortFrame{height:100%;aspect-ratio:9/16;max-width:100%;position:relative}
+  .shortFrame iframe,.shortFrame>div{width:100%;height:100%}
+  .shortCap{position:absolute;left:12px;right:12px;bottom:14px;color:#fff;font-size:14px;font-weight:700;line-height:1.4;text-shadow:0 1px 6px rgba(0,0,0,.8);pointer-events:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .shortHint{text-align:center;color:#fff;opacity:.7;font-size:13px;padding:14px}
+  /* Parent */
+  .field{margin-top:16px}
+  .field label{display:block;font-weight:800;font-size:15px;margin-bottom:8px}
+  .field .hint{font-size:13px;color:var(--muted);line-height:1.6;margin-top:6px}
+  .field input[type=text],.field input[type=password]{width:100%;font-size:17px;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+  .stepper{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .stepper button{width:56px;height:56px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:26px;font-weight:900;cursor:pointer;color:var(--ink)}
+  .stepper .num{font-size:30px;font-weight:900;min-width:110px;text-align:center;font-variant-numeric:tabular-nums}
+  .pinPad{display:grid;grid-template-columns:repeat(3,84px);gap:10px;justify-content:center;margin-top:14px}
+  .pinPad button{height:64px;font-size:24px;font-weight:900;border-radius:16px;border:2px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink)}
+  .pinDots{text-align:center;font-size:30px;letter-spacing:12px;min-height:40px;font-weight:900}
+  table.hist{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+  table.hist th,table.hist td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  table.hist th{font-size:12px;color:var(--muted)}
+  table.hist td.mins{text-align:right;font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap}
+  /* Lock */
+  .lock{position:fixed;inset:0;z-index:100;background:#111827;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;overflow-y:auto}
+  .lock.show{display:flex}
+  .lock .moon{font-size:64px}
+  .lock h1{font-size:32px;margin:10px 0 6px}
+  .lock p{opacity:.85;line-height:1.7;margin:4px 0;max-width:480px}
+  .lock .pinPad button{background:#1F2937;color:#fff;border-color:#374151}
+  .extRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+  .extRow button{background:var(--yellow);color:#111827;border:none;border-radius:999px;padding:14px 22px;font-weight:900;font-size:17px;cursor:pointer;min-height:52px}
+  .hidden{display:none !important}
+  .footerNote{max-width:1100px;margin:0 auto;padding:0 14px 24px;font-size:12px;color:var(--muted);line-height:1.7}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="timerRow">
+    <div class="timerBox" id="timerBox">
+      <div>
+        <div class="label">⏱ のこり時間</div>
+        <div style="font-size:12px;opacity:.75" id="timerState">動画をえらんでね</div>
+      </div>
+      <div class="time" id="timerTime">--:--</div>
+    </div>
+    <div class="dailyBox">
+      <div class="label">今日のこり</div>
+      <div class="val" id="dailyVal">--分</div>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="画面きりかえ">
+    <button class="tab active" id="tabVideo" type="button">🎬 動画</button>
+    <button class="tab" id="tabShorts" type="button">⚡ Shorts</button>
+    <button class="tab parentTab" id="tabParent" type="button">🔒 保護者</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ===== Video view ===== -->
+  <section class="view active" id="viewVideo">
+    <div class="card">
+      <div class="searchRow">
+        <input type="text" id="searchInput" placeholder="見たい動画をさがす（例：電車、恐竜、歌）" enterkeyhint="search" autocomplete="off" />
+        <button class="btn red" id="searchBtn" type="button">さがす</button>
+      </div>
+      <div id="noKeyNotice"></div>
+      <div class="msg" id="searchMsg"></div>
+      <div class="playerWrap" id="playerWrap">
+        <div id="player"></div>
+        <div class="playerEmpty" id="playerEmpty">
+          <div class="big">▶ 見たい動画をえらんでね</div>
+          <div class="small">上で検索するか、下の「URLではる」から<br>YouTubeのリンクをはって再生できます。</div>
+        </div>
+      </div>
+      <div class="nowTitle" id="nowTitle"></div>
+      <div class="grid" id="results"></div>
+      <details class="pasteBox" open>
+        <summary>🔗 URLではる（APIキーなしでも使えます）</summary>
+        <div class="searchRow" style="margin-top:8px">
+          <input type="text" id="urlInput" placeholder="YouTubeのURL または 動画IDをはる" autocomplete="off" />
+          <button class="btn" id="urlPlayBtn" type="button">再生する</button>
+        </div>
+        <div class="msg" id="urlMsg"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===== Shorts view ===== -->
+  <section class="view" id="viewShorts">
+    <div class="shortsShell">
+      <div class="shortsBar">
+        <input type="text" id="shortsQuery" placeholder="Shortsをさがす言葉（例：猫、ダンス）" enterkeyhint="search" autocomplete="off" />
+        <button class="btn red" id="shortsSearchBtn" type="button">Shortsをさがす</button>
+      </div>
+      <div style="padding:0 14px"><div class="msg" id="shortsMsg"></div>
+        <details class="pasteBox">
+          <summary>🔗 URLでShortsを追加する</summary>
+          <div class="searchRow" style="margin-top:8px">
+            <input type="text" id="shortUrlInput" placeholder="ShortsのURLをはる" autocomplete="off" />
+            <button class="btn" id="shortUrlBtn" type="button">追加する</button>
+          </div>
+        </details>
+      </div>
+      <div class="feed" id="feed">
+        <div class="shortItem"><div style="color:#fff;text-align:center;padding:24px;line-height:1.8">
+          <div style="font-size:22px;font-weight:900">⚡ Shorts</div>
+          <div style="opacity:.8;font-size:14px">上で言葉を入れて「Shortsをさがす」を押すと、<br>上下にスワイプして次々見られるフィードが表示されます。</div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Parent view ===== -->
+  <section class="view" id="viewParent">
+    <div class="card" id="pinGate">
+      <h2 style="margin:4px 0 6px;font-size:22px">保護者用 PIN</h2>
+      <p style="color:var(--muted);line-height:1.7;margin:4px 0" id="pinGateText">4桁のPINを入力してください。</p>
+      <div class="pinDots" id="pinDots">○○○○</div>
+      <div class="pinPad" id="pinPad"></div>
+      <div class="msg err" id="pinErr"></div>
+      <div style="text-align:center;margin-top:10px"><button class="btn ghost" id="pinClear" type="button">クリア</button></div>
+    </div>
+
+    <div class="card hidden" id="parentSettings">
+      <h2 style="margin:4px 0 6px;font-size:22px">保護者設定</h2>
+      <p style="color:var(--muted);line-height:1.7;margin:4px 0">設定はこのiPadの中（localStorage）にだけ保存されます。</p>
+
+      <div class="field">
+        <label>1回の制限時間（5分きざみ）</label>
+        <div class="stepper">
+          <button type="button" id="sessMinus" aria-label="減らす">−</button>
+          <div class="num" id="sessNum">30分</div>
+          <button type="button" id="sessPlus" aria-label="増やす">＋</button>
+        </div>
+        <div class="hint">タイマーは動画が再生されている間だけ進みます。0分になるとロック画面になります。変更は次のセッションからではなく、今の残り時間にも上限として反映されます。</div>
+      </div>
+
+      <div class="field">
+        <label>1日の上限（5分きざみ）</label>
+        <div class="stepper">
+          <button type="button" id="dailyMinus" aria-label="減らす">−</button>
+          <div class="num" id="dailyNum">60分</div>
+          <button type="button" id="dailyPlus" aria-label="増やす">＋</button>
+        </div>
+        <div class="hint">今日すでに見た時間：<b id="usedToday">0分</b></div>
+      </div>
+
+      <div class="field">
+        <label for="apiKeyInput">YouTube Data API キー（検索に必要）</label>
+        <input type="text" id="apiKeyInput" placeholder="AIza… ではじまるキーをはる" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <div class="hint">キーはこの端末にだけ保存され、Google（googleapis.com）への検索リクエスト以外には送信されません。<br>
+        取得方法（無料）：<a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> を開く → プロジェクトを作成 → 「APIとサービス ＞ ライブラリ」で <b>YouTube Data API v3</b> を有効化 → 「認証情報」で <b>APIキー</b> を作成 → ここにはり付けてください。無料枠は1日10,000ユニット（検索1回＝100ユニット）です。</div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="saveKeyBtn" type="button">キーを保存</button>
+          <button class="btn ghost" id="clearKeyBtn" type="button">キーを削除</button>
+        </div>
+        <div class="msg" id="keyMsg"></div>
+      </div>
+
+      <div class="field">
+        <label>PINの変更</label>
+        <div class="searchRow">
+          <input type="password" id="newPinInput" inputmode="numeric" maxlength="4" placeholder="新しい4桁PIN" style="flex:1;font-size:17px;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)" />
+          <button class="btn dark" id="changePinBtn" type="button">PINを変更</button>
+        </div>
+        <div class="msg" id="pinChangeMsg"></div>
+      </div>
+
+      <div class="field">
+        <label>今日の視聴履歴</label>
+        <div id="historyWrap"><div class="msg">まだ履歴がありません。</div></div>
+        <div style="margin-top:10px"><button class="btn ghost" id="resetHistoryBtn" type="button">履歴と今日の視聴時間をリセット</button></div>
+      </div>
+
+      <div class="field">
+        <button class="btn red" id="lockNowBtn" type="button" style="width:100%">今すぐロックする（おしまいにする）</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<p class="footerNote">広告はYouTubeの仕様上表示されます。コメント欄はありません。このページだけではYouTube公式アプリやブラウザからの視聴は防げません。iPadの「スクリーンタイム」でそちらも合わせて制限することをおすすめします。</p>
+
+<!-- ===== Lock screen ===== -->
+<div class="lock" id="lockScreen" role="dialog" aria-modal="true">
+  <div class="moon">🌙</div>
+  <h1>じかん おしまい！</h1>
+  <p id="lockReason">今日の分はおしまいです。また明日見ようね。</p>
+  <p style="font-size:13px">つづける場合は、保護者の方がPINを入力してください。</p>
+  <div class="pinDots" id="lockPinDots">○○○○</div>
+  <div class="pinPad" id="lockPinPad"></div>
+  <div class="msg err" id="lockPinErr" style="color:#FCA5A5"></div>
+  <div id="lockExt" class="hidden">
+    <div style="font-weight:800;margin-top:8px">何分ついかしますか？</div>
+    <div class="extRow">
+      <button type="button" data-ext="5">＋5分</button>
+      <button type="button" data-ext="10">＋10分</button>
+      <button type="button" data-ext="15">＋15分</button>
+    </div>
+    <div style="margin-top:14px"><button type="button" id="lockEndBtn" style="background:transparent;color:#fff;border:2px solid #4B5563;border-radius:999px;padding:12px 22px;font-weight:800;cursor:pointer;min-height:48px">やっぱりおしまいにする</button></div>
+  </div>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+(function(){
+"use strict";
+var LS = {
+  pin:"ykt_pin", apiKey:"ykt_apiKey", sess:"ykt_sessionMin", daily:"ykt_dailyMin"
+};
+function todayKey(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function getInt(k, def){ var v=parseInt(localStorage.getItem(k)||"",10); return isNaN(v)?def:v; }
+function clampStep(v){ v=Math.round(v/5)*5; if(v<5)v=5; if(v>120)v=120; return v; }
+
+var state = {
+  sessionMin: clampStep(getInt(LS.sess,30)),
+  dailyMin: clampStep(getInt(LS.daily,60)),
+  sessionLeft: null, // seconds, init on load
+  playing: false,
+  current: null, // {id,title}
+  currentShort: null,
+  locked: false,
+  lockReason: "",
+  pinBuffer: "",
+  lockPinBuffer: "",
+  lockUnlocked: false,
+  shortPlayers: {}, // id -> YT.Player
+  shortPlayingId: null,
+  tickAcc: 0
+};
+if(state.sessionLeft===null) state.sessionLeft = state.sessionMin*60;
+
+function dailyUsedKey(){ return "ykt_used_"+todayKey(); }
+function extraDailyKey(){ return "ykt_extra_"+todayKey(); }
+function historyKey(){ return "ykt_hist_"+todayKey(); }
+function dailyUsedSec(){ return getInt(dailyUsedKey(),0); }
+function extraDailySec(){ return getInt(extraDailyKey(),0)*60; }
+function dailyLimitSec(){ return state.dailyMin*60 + extraDailySec(); }
+function dailyLeftSec(){ return Math.max(0, dailyLimitSec() - dailyUsedSec()); }
+function getHistory(){ try{ return JSON.parse(localStorage.getItem(historyKey())||"[]"); }catch(e){ return []; } }
+function saveHistory(h){ localStorage.setItem(historyKey(), JSON.stringify(h)); }
+function addHistorySecond(id, title){
+  var h=getHistory(); var found=null;
+  for(var i=0;i<h.length;i++){ if(h[i].id===id){ found=h[i]; break; } }
+  if(!found){ found={id:id,title:title||id,sec:0}; h.push(found); }
+  found.sec+=1; if(title) found.title=title;
+  saveHistory(h);
+}
+
+function fmt(sec){ sec=Math.max(0,Math.ceil(sec)); var m=Math.floor(sec/60), s=sec%60; return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"); }
+function fmtMin(sec){ return Math.round(sec/60)+"分"; }
+
+var $ = function(id){ return document.getElementById(id); };
+var timerBox=$("timerBox"), timerTime=$("timerTime"), timerState=$("timerState"), dailyVal=$("dailyVal");
+
+function renderTimer(){
+  var eff = Math.min(state.sessionLeft, dailyLeftSec());
+  timerTime.textContent = fmt(eff);
+  dailyVal.textContent = fmtMin(dailyLeftSec()) + "（上限 " + (state.dailyMin + getInt(extraDailyKey(),0)) + "分）";
+  timerBox.classList.remove("warn","danger");
+  if(eff<=60) timerBox.classList.add("danger"); else if(eff<=300) timerBox.classList.add("warn");
+  if(state.locked) timerState.textContent="ロック中です";
+  else if(state.playing) timerState.textContent="再生中… 時間がへっています";
+  else timerState.textContent = state.current ? "一時停止中（時間は止まっています）" : "動画をえらんでね";
+}
+
+/* ---------- Tabs ---------- */
+function showView(name){
+  ["Video","Shorts","Parent"].forEach(function(n){
+    $("view"+n).classList.toggle("active", n===name);
+    $("tab"+n).classList.toggle("active", n===name);
+  });
+  if(name!=="Shorts"){ pauseAllShorts(); }
+  if(name==="Parent"){ resetPinGate(); }
+  window.scrollTo(0,0);
+}
+$("tabVideo").addEventListener("click",function(){ showView("Video"); });
+$("tabShorts").addEventListener("click",function(){ showView("Shorts"); });
+$("tabParent").addEventListener("click",function(){ showView("Parent"); });
+
+/* ---------- PIN pads ---------- */
+function buildPad(el, onDigit){
+  el.innerHTML="";
+  ["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach(function(k){
+    var b=document.createElement("button"); b.type="button"; b.textContent=k;
+    if(k===""){ b.style.visibility="hidden"; }
+    b.addEventListener("click",function(){ onDigit(k); });
+    el.appendChild(b);
+  });
+}
+function dots(el, len){ el.textContent = "●".repeat(len) + "○".repeat(Math.max(0,4-len)); }
+function hasPin(){ return !!localStorage.getItem(LS.pin); }
+
+function resetPinGate(){
+  state.pinBuffer=""; dots($("pinDots"),0); $("pinErr").textContent="";
+  var gate=$("pinGate"), settings=$("parentSettings");
+  if(!hasPin()){
+    $("pinGateText").textContent="はじめての設定です。保護者用PIN（4桁）を決めて入力してください。このPINがロック解除と設定変更に必要になります。";
+    gate.classList.remove("hidden"); settings.classList.add("hidden");
+  } else {
+    $("pinGateText").textContent="4桁のPINを入力してください。";
+    gate.classList.remove("hidden"); settings.classList.add("hidden");
+  }
+}
+buildPad($("pinPad"), function(k){
+  if(k==="⌫"){ state.pinBuffer=state.pinBuffer.slice(0,-1); }
+  else if(state.pinBuffer.length<4){ state.pinBuffer+=k; }
+  dots($("pinDots"), state.pinBuffer.length);
+  if(state.pinBuffer.length===4){
+    if(!hasPin()){
+      localStorage.setItem(LS.pin, state.pinBuffer);
+      openSettings();
+    } else if(state.pinBuffer===localStorage.getItem(LS.pin)){
+      openSettings();
+    } else {
+      $("pinErr").textContent="PINがちがいます。もう一度入力してください。";
+      state.pinBuffer=""; dots($("pinDots"),0);
+    }
+  }
+});
+$("pinClear").addEventListener("click",function(){ state.pinBuffer=""; dots($("pinDots"),0); $("pinErr").textContent=""; });
+
+function openSettings(){
+  $("pinGate").classList.add("hidden");
+  $("parentSettings").classList.remove("hidden");
+  renderSettings();
+}
+function renderSettings(){
+  $("sessNum").textContent = state.sessionMin+"分";
+  $("dailyNum").textContent = state.dailyMin+"分";
+  $("usedToday").textContent = fmtMin(dailyUsedSec());
+  $("apiKeyInput").value = localStorage.getItem(LS.apiKey)||"";
+  renderHistory();
+  renderTimer();
+}
+function renderHistory(){
+  var h=getHistory(); var wrap=$("historyWrap");
+  if(!h.length){ wrap.innerHTML='<div class="msg">まだ履歴がありません。</div>'; return; }
+  var rows=h.slice().sort(function(a,b){return b.sec-a.sec;}).map(function(x){
+    return "<tr><td>"+escapeHtml(x.title)+"</td><td class='mins'>"+fmtMin(x.sec)+"</td></tr>";
+  }).join("");
+  wrap.innerHTML="<table class='hist'><tr><th>動画</th><th style='text-align:right'>見た時間</th></tr>"+rows+"</table>";
+}
+function escapeHtml(s){ return String(s||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+
+/* steppers */
+function bindStepper(minusId, plusId, get, set){
+  $(minusId).addEventListener("click",function(){ set(clampStep(get()-5)); });
+  $(plusId).addEventListener("click",function(){ set(clampStep(get()+5)); });
+}
+bindStepper("sessMinus","sessPlus",function(){return state.sessionMin;},function(v){
+  state.sessionMin=v; localStorage.setItem(LS.sess,String(v));
+  if(state.sessionLeft>v*60) state.sessionLeft=v*60;
+  renderSettings();
+});
+bindStepper("dailyMinus","dailyPlus",function(){return state.dailyMin;},function(v){
+  state.dailyMin=v; localStorage.setItem(LS.daily,String(v));
+  renderSettings(); checkLock();
+});
+
+$("saveKeyBtn").addEventListener("click",function(){
+  var v=$("apiKeyInput").value.trim();
+  if(v) localStorage.setItem(LS.apiKey,v); else localStorage.removeItem(LS.apiKey);
+  $("keyMsg").textContent = v ? "保存しました。検索が使えるようになりました。" : "キーを空にしました。";
+  $("keyMsg").className="msg"; renderNoKeyNotice();
+});
+$("clearKeyBtn").addEventListener("click",function(){
+  localStorage.removeItem(LS.apiKey); $("apiKeyInput").value="";
+  $("keyMsg").textContent="キーを削除しました。"; renderNoKeyNotice();
+});
+$("changePinBtn").addEventListener("click",function(){
+  var v=$("newPinInput").value.trim();
+  if(!/^\d{4}$/.test(v)){ $("pinChangeMsg").textContent="4桁の数字で入力してください。"; $("pinChangeMsg").className="msg err"; return; }
+  localStorage.setItem(LS.pin,v); $("newPinInput").value="";
+  $("pinChangeMsg").textContent="PINを変更しました。"; $("pinChangeMsg").className="msg";
+});
+$("resetHistoryBtn").addEventListener("click",function(){
+  localStorage.removeItem(historyKey()); localStorage.removeItem(dailyUsedKey()); localStorage.removeItem(extraDailyKey());
+  state.sessionLeft = state.sessionMin*60;
+  renderSettings();
+});
+$("lockNowBtn").addEventListener("click",function(){ lock("保護者操作でロックしました。"); });
+
+/* ---------- No-key notice ---------- */
+function renderNoKeyNotice(){
+  var el=$("noKeyNotice");
+  if(localStorage.getItem(LS.apiKey)){ el.innerHTML=""; return; }
+  el.innerHTML='<div class="notice">🔑 <b>検索を使うにはAPIキーが必要です。</b> 保護者設定（右上の「🔒 保護者」）で無料キーの取得方法と入力欄をご案内しています。キーがなくても、下の「URLではる」から動画を再生できます。</div>';
+}
+renderNoKeyNotice();
+
+/* ---------- YouTube players ---------- */
+var mainPlayer=null, ytReady=false, pendingVideo=null;
+window.onYouTubeIframeAPIReady=function(){
+  ytReady=true;
+  mainPlayer=new YT.Player("player",{
+    host:"https://www.youtube-nocookie.com",
+    playerVars:{rel:0,modestbranding:1,playsinline:1,controls:1},
+    events:{
+      onStateChange:function(e){
+        if(state.current){
+          if(e.data===YT.PlayerState.PLAYING){ state.playing=true; }
+          else if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED){ if(!state.shortPlayingId) state.playing=false; }
+          renderTimer();
+        }
+      }
+    }
+  });
+  if(pendingVideo){ var p=pendingVideo; pendingVideo=null; playVideo(p.id,p.title); }
+};
+function extractId(input){
+  if(!input) return null;
+  input=input.trim();
+  if(/^[A-Za-z0-9_-]{11}$/.test(input)) return input;
+  var m=input.match(/[?&]v=([A-Za-z0-9_-]{11})/) || input.match(/youtu\.be\/([A-Za-z0-9_-]{11})/) || input.match(/\/shorts\/([A-Za-z0-9_-]{11})/) || input.match(/\/embed\/([A-Za-z0-9_-]{11})/) || input.match(/\/live\/([A-Za-z0-9_-]{11})/);
+  return m?m[1]:null;
+}
+function playVideo(id, title){
+  if(state.locked) return;
+  if(state.sessionLeft<=0){ lock("1回の時間がおしまいになりました。また休んでから見ようね。"); return; }
+  if(dailyLeftSec()<=0){ lock("今日の分はおしまいです。また明日見ようね。"); return; }
+  state.current={id:id,title:title||id};
+  $("playerEmpty").style.display="none";
+  $("nowTitle").textContent="▶ "+(title||id);
+  pauseAllShorts(); state.shortPlayingId=null;
+  if(ytReady && mainPlayer && mainPlayer.loadVideoById){
+    mainPlayer.loadVideoById(id);
+  } else {
+    pendingVideo={id:id,title:title};
+    // Fallback: direct iframe if API slow
+    setTimeout(function(){
+      if(pendingVideo && pendingVideo.id===id){
+        $("player").innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?rel=0&modestbranding=1&playsinline=1&autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="border:0"></iframe>';
+        state.playing=true; renderTimer(); pendingVideo=null;
+      }
+    },2500);
+  }
+  showViewKeep("Video");
+}
+function showViewKeep(name){
+  ["Video","Shorts","Parent"].forEach(function(n){
+    $("view"+n).classList.toggle("active", n===name);
+    $("tab"+n).classList.toggle("active", n===name);
+  });
+}
+$("urlPlayBtn").addEventListener("click",function(){
+  var id=extractId($("urlInput").value);
+  if(!id){ $("urlMsg").textContent="URLまたは動画IDを読み取れませんでした。YouTubeの動画ページのURLをはってください。"; $("urlMsg").className="msg err"; return; }
+  $("urlMsg").textContent=""; playVideo(id, "URLから再生");
+});
+$("urlInput").addEventListener("keydown",function(e){ if(e.key==="Enter") $("urlPlayBtn").click(); });
+
+/* ---------- Search (Data API) ---------- */
+function apiKey(){ return localStorage.getItem(LS.apiKey)||""; }
+function searchYouTube(query, duration, maxResults){
+  var key=apiKey();
+  var url="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults="+(maxResults||20)+"&q="+encodeURIComponent(query)+"&key="+encodeURIComponent(key);
+  if(duration) url+="&videoDuration="+duration;
+  return fetch(url).then(function(r){
+    return r.json().then(function(j){
+      if(!r.ok){ var msg=(j.error&&j.error.message)||("HTTP "+r.status); throw new Error(msg); }
+      return (j.items||[]).map(function(it){ return {id:it.id.videoId, title:it.snippet.title, channel:it.snippet.channelTitle, thumb:(it.snippet.thumbnails.medium||it.snippet.thumbnails.default||{}).url}; }).filter(function(x){return x.id;});
+    });
+  });
+}
+$("searchBtn").addEventListener("click", doSearch);
+$("searchInput").addEventListener("keydown",function(e){ if(e.key==="Enter") doSearch(); });
+function doSearch(){
+  var q=$("searchInput").value.trim();
+  var msg=$("searchMsg"), grid=$("results");
+  if(!q){ msg.textContent="さがす言葉を入れてね。"; msg.className="msg"; return; }
+  if(!apiKey()){
+    msg.textContent="検索にはAPIキーが必要です。保護者設定でキーを入れてください。キーがない場合は下の「URLではる」を使ってください。";
+    msg.className="msg err"; return;
+  }
+  msg.textContent="さがしています…"; msg.className="msg"; grid.innerHTML="";
+  searchYouTube(q,"any",20).then(function(items){
+    if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
+    msg.textContent=items.length+"件見つかりました。タップすると再生します。";
+    items.forEach(function(v){
+      var b=document.createElement("button"); b.type="button"; b.className="vcard";
+      b.innerHTML='<img alt="" src="'+v.thumb+'"><div class="t">'+escapeHtml(v.title)+'</div><div class="c">'+escapeHtml(v.channel||"")+'</div>';
+      b.addEventListener("click",function(){ playVideo(v.id, v.title); window.scrollTo({top:0,behavior:"smooth"}); });
+      grid.appendChild(b);
+    });
+  }).catch(function(err){
+    msg.textContent="検索できませんでした："+err.message+"（キーが正しいか、YouTube Data API v3が有効か確認してください）";
+    msg.className="msg err";
+  });
+}
+
+/* ---------- Shorts ---------- */
+var shortObserver=null;
+function pauseAllShorts(){
+  Object.keys(state.shortPlayers).forEach(function(k){
+    var p=state.shortPlayers[k];
+    try{ if(p&&p.pauseVideo) p.pauseVideo(); }catch(e){}
+  });
+  if(state.shortPlayingId){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
+}
+function isMainPlaying(){
+  try{ return mainPlayer && mainPlayer.getPlayerState && mainPlayer.getPlayerState()===1; }catch(e){ return false; }
+}
+function buildFeed(videos){
+  var feed=$("feed"); feed.innerHTML=""; state.shortPlayers={};
+  if(shortObserver) shortObserver.disconnect();
+  videos.forEach(function(v, idx){
+    var item=document.createElement("div"); item.className="shortItem"; item.dataset.vid=v.id; item.dataset.title=v.title||"";
+    item.innerHTML='<div class="shortFrame"><div id="short-'+v.id+'-'+idx+'"></div><div class="shortCap">'+escapeHtml(v.title||"")+'</div></div>';
+    feed.appendChild(item);
+  });
+  var hint=document.createElement("div"); hint.className="shortHint"; hint.textContent="— おしまい — 上下にスワイプして見てね";
+  feed.appendChild(hint);
+  // Create players (lazy-ish: create all, they start paused/cued)
+  var items=feed.querySelectorAll(".shortItem");
+  items.forEach(function(item, idx){
+    var vid=item.dataset.vid; var holder=item.querySelector("[id^='short-']");
+    var create=function(){
+      if(holder.dataset.done) return; holder.dataset.done="1";
+      if(typeof YT==="undefined"||!YT.Player){ setTimeout(create,600); return; }
+      var p=new YT.Player(holder.id,{
+        videoId:vid, host:"https://www.youtube-nocookie.com",
+        playerVars:{rel:0,modestbranding:1,playsinline:1,controls:1,loop:1,playlist:vid},
+        events:{ onStateChange:function(e){
+          if(e.data===YT.PlayerState.PLAYING){ state.shortPlayingId=vid; state.playing=true; renderTimer(); }
+          else if((e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED)&&state.shortPlayingId===vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; renderTimer(); }
+        }}
+      });
+      state.shortPlayers[vid]=p;
+    };
+    create();
+  });
+  shortObserver=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      var vid=en.target.dataset.vid; var p=state.shortPlayers[vid];
+      if(state.locked) return;
+      if(en.intersectionRatio>=0.6){
+        // pause main
+        try{ if(mainPlayer&&mainPlayer.pauseVideo) mainPlayer.pauseVideo(); }catch(e){}
+        Object.keys(state.shortPlayers).forEach(function(k){ if(k!==vid){ try{ state.shortPlayers[k].pauseVideo(); }catch(e){} } });
+        state.currentShort={id:vid,title:en.target.dataset.title};
+        if(p&&p.playVideo){ try{ p.playVideo(); }catch(e){} }
+      } else {
+        if(p&&p.pauseVideo){ try{ p.pauseVideo(); }catch(e){} }
+        if(state.shortPlayingId===vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; renderTimer(); }
+      }
+    });
+  },{root:feed,threshold:[0.6]});
+  items.forEach(function(it){ shortObserver.observe(it); });
+  feed.scrollTop=0;
+}
+$("shortsSearchBtn").addEventListener("click", doShortsSearch);
+$("shortsQuery").addEventListener("keydown",function(e){ if(e.key==="Enter") doShortsSearch(); });
+function doShortsSearch(){
+  var q=$("shortsQuery").value.trim(); var msg=$("shortsMsg");
+  if(!q){ msg.textContent="さがす言葉を入れてね。"; msg.className="msg"; return; }
+  if(!apiKey()){
+    msg.textContent="Shorts検索にはAPIキーが必要です。保護者設定でキーを入れてください。キーなしでは下の「URLでShortsを追加する」が使えます。";
+    msg.className="msg err"; return;
+  }
+  msg.textContent="Shortsをさがしています…"; msg.className="msg";
+  searchYouTube(q,"short",25).then(function(items){
+    if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
+    msg.textContent=items.length+"件のShortsが見つかりました。上下にスワイプして見てね。";
+    buildFeed(items);
+  }).catch(function(err){
+    msg.textContent="検索できませんでした："+err.message; msg.className="msg err";
+  });
+}
+var manualShorts=[];
+$("shortUrlBtn").addEventListener("click",function(){
+  var id=extractId($("shortUrlInput").value);
+  var msg=$("shortsMsg");
+  if(!id){ msg.textContent="ShortsのURLを読み取れませんでした。"; msg.className="msg err"; return; }
+  manualShorts.push({id:id,title:"URLから追加したShorts"});
+  $("shortUrlInput").value="";
+  msg.textContent="追加しました。フィードを表示します。"; msg.className="msg";
+  buildFeed(manualShorts.slice());
+});
+
+/* ---------- Timer & lock ---------- */
+function lock(reason){
+  if(state.locked) return;
+  state.locked=true; state.playing=false; state.lockReason=reason||"時間になりました。";
+  $("lockReason").textContent=state.lockReason;
+  try{ if(mainPlayer&&mainPlayer.pauseVideo) mainPlayer.pauseVideo(); }catch(e){}
+  pauseAllShorts();
+  state.lockPinBuffer=""; state.lockUnlocked=false;
+  dots($("lockPinDots"),0); $("lockPinErr").textContent=""; $("lockExt").classList.add("hidden");
+  $("lockScreen").classList.add("show");
+  renderTimer();
+}
+function unlock(extraMin){
+  state.locked=false;
+  if(extraMin){
+    state.sessionLeft += extraMin*60;
+    // If daily was the blocker, extend today's allowance too
+    if(dailyLeftSec()<=0){
+      localStorage.setItem(extraDailyKey(), String(getInt(extraDailyKey(),0)+extraMin));
+    }
+    if(state.sessionLeft<=0) state.sessionLeft=extraMin*60;
+  }
+  $("lockScreen").classList.remove("show");
+  renderTimer(); renderSettingsSoft();
+}
+function renderSettingsSoft(){ if(!$("parentSettings").classList.contains("hidden")) renderSettings(); }
+function checkLock(){
+  if(state.locked) return;
+  if(state.sessionLeft<=0){ lock("1回の時間がおしまいになりました。また休んでから見ようね。"); }
+  else if(dailyLeftSec()<=0){ lock("今日の分はおしまいです。また明日見ようね。"); }
+}
+setInterval(function(){
+  if(state.locked) return;
+  var anyPlaying = state.playing || isMainPlaying() || !!state.shortPlayingId;
+  if(anyPlaying){
+    state.sessionLeft-=1;
+    localStorage.setItem(dailyUsedKey(), String(dailyUsedSec()+1));
+    var cur = state.shortPlayingId ? state.currentShort : state.current;
+    if(cur&&cur.id) addHistorySecond(cur.id, cur.title);
+    state.tickAcc++;
+    if(state.tickAcc>=10){ state.tickAcc=0; renderSettingsSoft(); }
+    checkLock();
+  }
+  renderTimer();
+},1000);
+
+buildPad($("lockPinPad"), function(k){
+  if(state.lockUnlocked) return;
+  if(k==="⌫"){ state.lockPinBuffer=state.lockPinBuffer.slice(0,-1); }
+  else if(state.lockPinBuffer.length<4){ state.lockPinBuffer+=k; }
+  dots($("lockPinDots"), state.lockPinBuffer.length);
+  if(state.lockPinBuffer.length===4){
+    if(!hasPin()){
+      $("lockPinErr").textContent="まだPINが設定されていません。先に「保護者」タブでPINを設定してください。（この画面は保護者タブから設定後に使えます）";
+      // Allow escape to parent tab for first-time setup
+      setTimeout(function(){ $("lockScreen").classList.remove("show"); state.locked=false; showView("Parent"); },1600);
+      return;
+    }
+    if(state.lockPinBuffer===localStorage.getItem(LS.pin)){
+      state.lockUnlocked=true; $("lockPinErr").textContent=""; $("lockExt").classList.remove("hidden");
+    } else {
+      $("lockPinErr").textContent="PINがちがいます。";
+      state.lockPinBuffer=""; dots($("lockPinDots"),0);
+    }
+  }
+});
+document.querySelectorAll("[data-ext]").forEach(function(b){
+  b.addEventListener("click",function(){ unlock(parseInt(b.getAttribute("data-ext"),10)); });
+});
+$("lockEndBtn").addEventListener("click",function(){
+  state.lockUnlocked=false; state.lockPinBuffer=""; dots($("lockPinDots"),0); $("lockExt").classList.add("hidden");
+});
+
+/* If daily already exhausted on load, lock immediately only after first play attempt is blocked by check in playVideo path */
+renderTimer();
+setInterval(function(){ renderTimer(); },5000);
+document.addEventListener("visibilitychange",function(){ if(document.hidden){ /* keep state; timer only ticks while playing */ } });
+})();
+</script>
+</body>
+</html>
