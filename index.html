@@ -29,14 +29,10 @@
   .wordmark{font-size:19px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
   .wordmark small{display:block;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.04em}
   .timerRow{display:flex;gap:10px;align-items:center}
-  .timerBox{background:var(--ink);color:#fff;border-radius:999px;padding:6px 16px 6px 14px;display:flex;align-items:center;gap:10px}
-  .timerBox .label{font-size:11px;opacity:.85;font-weight:700;letter-spacing:.02em;line-height:1.25}
+  .timerBox{background:var(--ink);color:#fff;border-radius:999px;padding:8px 18px;display:flex;align-items:center}
   .timerBox .time{font-size:24px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
   .timerBox.warn{background:#B45309}
   .timerBox.danger{background:var(--red-dark)}
-  .dailyBox{background:transparent;border:none;padding:2px 0;display:flex;flex-direction:column;justify-content:center;text-align:right}
-  .dailyBox .label{font-size:11px;color:var(--muted);font-weight:700}
-  .dailyBox .val{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
   .bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line);display:flex;padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
   .navItem{flex:1;background:transparent;border:none;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 4px;font-size:11px;font-weight:500;min-height:56px;border-radius:12px}
   .navItem svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -102,6 +98,17 @@
   .likeBtn svg{width:26px;height:26px;fill:rgba(255,255,255,.35);stroke:#fff;stroke-width:1.6}
   .likeBtn span{position:absolute;top:56px;left:50%;transform:translateX(-50%);font-size:11px;color:#fff;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.8);white-space:nowrap}
   .likeBtn.liked svg{fill:#FF0000;stroke:#FF0000}
+  .actBtn{position:relative;width:52px;height:52px;border-radius:50%;border:none;background:rgba(255,255,255,.16);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+  .actBtn svg{width:26px;height:26px;fill:#fff}
+  .actBtn span{position:absolute;top:56px;left:50%;transform:translateX(-50%);font-size:11px;color:#fff;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.8);white-space:nowrap}
+  .playOverlay{position:absolute;inset:0;z-index:4;width:100%;background:rgba(0,0,0,.28);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+  .playOverlay .poCircle{width:88px;height:88px;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+  .playOverlay .poCircle svg{width:40px;height:40px;fill:#fff;margin-left:4px}
+  .playOverlay.hidden{display:none}
+  .suggest{margin-top:6px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .suggest button{display:block;width:100%;text-align:left;padding:12px 14px;background:var(--card);color:var(--ink);border:none;border-bottom:1px solid var(--line);cursor:pointer;font-size:16px;min-height:48px}
+  .suggest button:last-child{border-bottom:none}
+  .histLabel{font-size:13px;color:var(--muted);font-weight:700;margin-top:10px}
   .histGroup{font-size:16px;font-weight:700;margin:18px 0 6px}
   .histRow{display:flex;gap:12px;width:100%;background:transparent;border:none;cursor:pointer;text-align:left;padding:8px 4px;align-items:flex-start;color:var(--ink)}
   .histRow img{width:150px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000;flex:0 0 auto}
@@ -146,12 +153,7 @@
       <div class="wordmark">YouTube Kids Timer<small>キッズタイマー</small></div>
     </div>
     <div class="timerRow">
-      <div class="dailyBox">
-        <div class="label">今日のこり</div>
-        <div class="val" id="dailyVal">--分</div>
-      </div>
       <div class="timerBox" id="timerBox">
-        <div class="label">⏱ のこり時間<br><span id="timerState">動画をえらんでね</span></div>
         <div class="time" id="timerTime">--:--</div>
       </div>
     </div>
@@ -165,6 +167,11 @@
       <div class="searchRow">
         <input type="text" id="searchInput" placeholder="見たい動画をさがす（例：電車、恐竜、歌）" enterkeyhint="search" autocomplete="off" />
         <button class="btn red" id="searchBtn" type="button">さがす</button>
+      </div>
+      <div class="suggest hidden" id="searchSuggest"></div>
+      <div id="searchHistWrap" class="hidden">
+        <div class="histLabel">まえにさがした言葉</div>
+        <div class="chips" id="searchHistChips" aria-label="まえにさがした言葉"></div>
       </div>
       <div class="chips" id="chipRow" aria-label="カテゴリ">
         <button class="chip" type="button" data-q="">すべて</button>
@@ -203,6 +210,10 @@
       <div class="shortsBar">
         <input type="text" id="shortsQuery" placeholder="Shortsをさがす言葉（例：猫、ダンス）" enterkeyhint="search" autocomplete="off" />
         <button class="btn red" id="shortsSearchBtn" type="button">Shortsをさがす</button>
+      </div>
+      <div id="shortsHistWrap" class="hidden" style="padding:0 14px 4px">
+        <div class="histLabel">まえにさがした言葉</div>
+        <div class="chips" id="shortsHistChips" aria-label="まえにさがした言葉"></div>
       </div>
       <div style="padding:0 14px"><div class="msg" id="shortsMsg"></div>
         <details class="pasteBox">
@@ -255,16 +266,6 @@
       </div>
 
       <div class="field">
-        <label>1日の上限（5分きざみ）</label>
-        <div class="stepper">
-          <button type="button" id="dailyMinus" aria-label="減らす">−</button>
-          <div class="num" id="dailyNum">60分</div>
-          <button type="button" id="dailyPlus" aria-label="増やす">＋</button>
-        </div>
-        <div class="hint">今日すでに見た時間：<b id="usedToday">0分</b></div>
-      </div>
-
-      <div class="field">
         <label for="apiKeyInput">YouTube Data API キー（検索に必要）</label>
         <input type="text" id="apiKeyInput" placeholder="AIza… ではじまるキーをはる" autocomplete="off" autocapitalize="off" spellcheck="false" />
         <div class="hint">キーはこの端末にだけ保存され、Google（googleapis.com）への検索リクエスト以外には送信されません。<br>
@@ -287,6 +288,7 @@
 
       <div class="field">
         <label>今日の視聴履歴</label>
+        <div class="hint">今日すでに見た時間：<b id="usedToday">0分</b>（記録のための表示です。1日の上限はありません）</div>
         <div id="historyWrap"><div class="msg">まだ履歴がありません。</div></div>
         <div style="margin-top:10px"><button class="btn ghost" id="resetHistoryBtn" type="button">履歴と今日の視聴時間をリセット</button></div>
       </div>
@@ -311,7 +313,7 @@
 <div class="lock" id="lockScreen" role="dialog" aria-modal="true">
   <div class="moon">🌙</div>
   <h1>じかん おしまい！</h1>
-  <p id="lockReason">今日の分はおしまいです。また明日見ようね。</p>
+  <p id="lockReason">時間になりました。また休んでから見ようね。</p>
   <p style="font-size:13px">つづける場合は、保護者の方がPINを入力してください。</p>
   <div class="pinDots" id="lockPinDots">○○○○</div>
   <div class="pinPad" id="lockPinPad"></div>
@@ -332,7 +334,7 @@
 (function(){
 "use strict";
 var LS = {
-  pin:"ykt_pin", apiKey:"ykt_apiKey", sess:"ykt_sessionMin", daily:"ykt_dailyMin"
+  pin:"ykt_pin", apiKey:"ykt_apiKey", sess:"ykt_sessionMin"
 };
 function todayKey(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function getInt(k, def){ var v=parseInt(localStorage.getItem(k)||"",10); return isNaN(v)?def:v; }
@@ -340,7 +342,6 @@ function clampStep(v){ v=Math.round(v/5)*5; if(v<5)v=5; if(v>120)v=120; return v
 
 var state = {
   sessionMin: clampStep(getInt(LS.sess,30)),
-  dailyMin: clampStep(getInt(LS.daily,60)),
   sessionLeft: null, // seconds, init on load
   playing: false,
   current: null, // {id,title}
@@ -350,7 +351,7 @@ var state = {
   pinBuffer: "",
   lockPinBuffer: "",
   lockUnlocked: false,
-  shortPlayers: {}, // id -> YT.Player
+  shortPlayers: {}, // holderId -> {player, item, vid, ready}
   shortPlayingId: null,
   tickAcc: 0
 };
@@ -360,9 +361,6 @@ function dailyUsedKey(){ return "ykt_used_"+todayKey(); }
 function extraDailyKey(){ return "ykt_extra_"+todayKey(); }
 function historyKey(){ return "ykt_hist_"+todayKey(); }
 function dailyUsedSec(){ return getInt(dailyUsedKey(),0); }
-function extraDailySec(){ return getInt(extraDailyKey(),0)*60; }
-function dailyLimitSec(){ return state.dailyMin*60 + extraDailySec(); }
-function dailyLeftSec(){ return Math.max(0, dailyLimitSec() - dailyUsedSec()); }
 function getHistory(){ try{ return JSON.parse(localStorage.getItem(historyKey())||"[]"); }catch(e){ return []; } }
 function saveHistory(h){ localStorage.setItem(historyKey(), JSON.stringify(h)); }
 function addHistorySecond(id, title){
@@ -426,7 +424,7 @@ function renderHistoryAll(){
         +'<div><div class="hTitle">'+escapeHtml(e.title||e.id)+'</div>'
         +'<div class="hMeta">'+escapeHtml(e.channel||"")+(e.channel?"<br>":"")+when+' に見た ・ 合計 約'+fmtMin(e.seconds||0)+(e.type==="short"?" ・ Shorts":"")+'</div></div>';
       row.addEventListener("click",function(){
-        if(e.type==="short"){ showView("Shorts"); buildFeed([{id:e.id,title:e.title,channel:e.channel||""}]); }
+        if(e.type==="short"){ buildFeed([{id:e.id,title:e.title,channel:e.channel||""}]); showView("Shorts"); }
         else { playVideo(e.id, e.title, e.channel||""); window.scrollTo({top:0,behavior:"smooth"}); }
       });
       wrap.appendChild(row);
@@ -438,17 +436,13 @@ function fmt(sec){ sec=Math.max(0,Math.ceil(sec)); var m=Math.floor(sec/60), s=s
 function fmtMin(sec){ return Math.round(sec/60)+"分"; }
 
 var $ = function(id){ return document.getElementById(id); };
-var timerBox=$("timerBox"), timerTime=$("timerTime"), timerState=$("timerState"), dailyVal=$("dailyVal");
+var timerBox=$("timerBox"), timerTime=$("timerTime");
 
 function renderTimer(){
-  var eff = Math.min(state.sessionLeft, dailyLeftSec());
+  var eff = state.sessionLeft;
   timerTime.textContent = fmt(eff);
-  dailyVal.textContent = fmtMin(dailyLeftSec()) + "（上限 " + (state.dailyMin + getInt(extraDailyKey(),0)) + "分）";
   timerBox.classList.remove("warn","danger");
   if(eff<=60) timerBox.classList.add("danger"); else if(eff<=300) timerBox.classList.add("warn");
-  if(state.locked) timerState.textContent="ロック中です";
-  else if(state.playing) timerState.textContent="再生中… 時間がへっています";
-  else timerState.textContent = state.current ? "一時停止中（時間は止まっています）" : "動画をえらんでね";
 }
 
 /* ---------- Tabs ---------- */
@@ -458,6 +452,7 @@ function showView(name){
     $("nav"+n).classList.toggle("active", n===name);
   });
   if(name!=="Shorts"){ pauseAllShorts(); }
+  if(name==="Shorts"){ kickShorts(); }
   if(name==="Parent"){ resetPinGate(); }
   if(name==="History"){ renderHistoryAll(); }
   window.scrollTo(0,0);
@@ -516,7 +511,6 @@ function openSettings(){
 }
 function renderSettings(){
   $("sessNum").textContent = state.sessionMin+"分";
-  $("dailyNum").textContent = state.dailyMin+"分";
   $("usedToday").textContent = fmtMin(dailyUsedSec());
   $("apiKeyInput").value = localStorage.getItem(LS.apiKey)||"";
   renderHistory();
@@ -542,11 +536,6 @@ bindStepper("sessMinus","sessPlus",function(){return state.sessionMin;},function
   if(state.sessionLeft>v*60) state.sessionLeft=v*60;
   renderSettings();
 });
-bindStepper("dailyMinus","dailyPlus",function(){return state.dailyMin;},function(v){
-  state.dailyMin=v; localStorage.setItem(LS.daily,String(v));
-  renderSettings(); checkLock();
-});
-
 $("saveKeyBtn").addEventListener("click",function(){
   var v=$("apiKeyInput").value.trim();
   if(v) localStorage.setItem(LS.apiKey,v); else localStorage.removeItem(LS.apiKey);
@@ -609,7 +598,6 @@ function extractId(input){
 function playVideo(id, title, channel){
   if(state.locked) return;
   if(state.sessionLeft<=0){ lock("1回の時間がおしまいになりました。また休んでから見ようね。"); return; }
-  if(dailyLeftSec()<=0){ lock("今日の分はおしまいです。また明日見ようね。"); return; }
   state.current={id:id,title:title||id,channel:channel||""};
   recordHistStart(id, title||id, channel||"", "video");
   $("playerEmpty").style.display="none";
@@ -665,6 +653,55 @@ document.querySelectorAll("#chipRow .chip").forEach(function(ch){
 });
 $("searchBtn").addEventListener("click", doSearch);
 $("searchInput").addEventListener("keydown",function(e){ if(e.key==="Enter") doSearch(); });
+
+/* ---------- Search history & recommendations ---------- */
+var SEARCH_HIST_KEY="ykt_search_history";
+function getSearchHistory(){ try{ var a=JSON.parse(localStorage.getItem(SEARCH_HIST_KEY)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function recordSearch(q){
+  q=(q||"").trim(); if(!q) return;
+  var a=getSearchHistory(), idx=-1;
+  for(var i=0;i<a.length;i++){ if(a[i].q===q){ idx=i; break; } }
+  var e;
+  if(idx>=0){ e=a.splice(idx,1)[0]; e.count=(e.count||1)+1; e.lastUsedAt=Date.now(); }
+  else { e={q:q, count:1, lastUsedAt:Date.now()}; }
+  a.unshift(e);
+  localStorage.setItem(SEARCH_HIST_KEY, JSON.stringify(a.slice(0,50)));
+  renderSearchHistChips();
+}
+function sortedSearchHistory(){
+  return getSearchHistory().slice().sort(function(x,y){
+    return ((y.count||1)-(x.count||1)) || ((y.lastUsedAt||0)-(x.lastUsedAt||0));
+  });
+}
+function fillHistChips(wrap, box, list, onPick){
+  if(!wrap||!box) return;
+  if(!list.length){ wrap.classList.add("hidden"); box.innerHTML=""; return; }
+  wrap.classList.remove("hidden"); box.innerHTML="";
+  list.forEach(function(e){
+    var b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=e.q;
+    b.addEventListener("click",function(){ onPick(e.q); });
+    box.appendChild(b);
+  });
+}
+function renderSearchHistChips(){
+  var list=sortedSearchHistory().slice(0,8);
+  fillHistChips($("searchHistWrap"), $("searchHistChips"), list, function(q){ $("searchInput").value=q; doSearch(); });
+  fillHistChips($("shortsHistWrap"), $("shortsHistChips"), list, function(q){ $("shortsQuery").value=q; doShortsSearch(); });
+}
+function renderSuggest(){
+  var box=$("searchSuggest"); var q=$("searchInput").value.trim();
+  if(!q){ box.innerHTML=""; box.classList.add("hidden"); return; }
+  var matches=getSearchHistory().filter(function(e){ return e.q!==q && e.q.indexOf(q)>=0; }).slice(0,6);
+  if(!matches.length){ box.innerHTML=""; box.classList.add("hidden"); return; }
+  box.innerHTML=""; box.classList.remove("hidden");
+  matches.forEach(function(e){
+    var b=document.createElement("button"); b.type="button"; b.textContent="🔍 "+e.q;
+    b.addEventListener("click",function(){ $("searchInput").value=e.q; box.innerHTML=""; box.classList.add("hidden"); doSearch(); });
+    box.appendChild(b);
+  });
+}
+$("searchInput").addEventListener("input", renderSuggest);
+renderSearchHistChips();
 function doSearch(){
   var q=$("searchInput").value.trim();
   var msg=$("searchMsg"), grid=$("results");
@@ -673,6 +710,8 @@ function doSearch(){
     msg.textContent="検索にはAPIキーが必要です。保護者設定でキーを入れてください。キーがない場合は下の「URLではる」を使ってください。";
     msg.className="msg err"; return;
   }
+  recordSearch(q);
+  $("searchSuggest").innerHTML=""; $("searchSuggest").classList.add("hidden");
   msg.textContent="さがしています…"; msg.className="msg"; grid.innerHTML="";
   searchYouTube(q,"any",20).then(function(items){
     if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
@@ -686,6 +725,15 @@ function doSearch(){
       b.addEventListener("click",function(){ playVideo(v.id, v.title, v.channel); window.scrollTo({top:0,behavior:"smooth"}); });
       grid.appendChild(b);
     });
+    // Also fetch Shorts for the same word and load them into the Shorts feed (no view switch)
+    searchYouTube(q,"short",25).then(function(sitems){
+      if(sitems && sitems.length){
+        buildFeed(sitems);
+        $("shortsMsg").textContent="ホームの検索『"+q+"』で入れたShortsです。上下にスワイプして見てね。";
+        $("shortsMsg").className="msg";
+        msg.textContent += "\nShortsにも『"+q+"』の結果を入れました（"+sitems.length+"件）。下の「Shorts」タブで見られます。";
+      }
+    }).catch(function(){ /* Shorts fetch is best-effort; video results still show */ });
   }).catch(function(err){
     msg.textContent="検索できませんでした："+err.message+"（キーが正しいか、YouTube Data API v3が有効か確認してください）";
     msg.className="msg err";
@@ -694,73 +742,184 @@ function doSearch(){
 
 /* ---------- Shorts ---------- */
 var shortObserver=null;
+/* Shorts players are created lazily, keyed by holder element id (item index),
+   only when an item first becomes visible. iPad Safari blocks unmuted
+   programmatic playback, so shorts always start muted; the sound button
+   (a user gesture) unmutes, and that choice is remembered for later shorts. */
+var visibleShortItem=null;
+var shortSoundOn=false;
+function speakerSvg(on){
+  if(on) return '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
+}
+function renderSoundBtns(){
+  document.querySelectorAll(".soundBtn").forEach(function(b){
+    b.innerHTML=speakerSvg(shortSoundOn)+"<span>"+(shortSoundOn?"音あり":"音なし")+"</span>";
+  });
+}
 function pauseAllShorts(){
   Object.keys(state.shortPlayers).forEach(function(k){
-    var p=state.shortPlayers[k];
-    try{ if(p&&p.pauseVideo) p.pauseVideo(); }catch(e){}
+    var rec=state.shortPlayers[k];
+    try{ if(rec&&rec.player&&rec.player.pauseVideo) rec.player.pauseVideo(); }catch(e){}
   });
   if(state.shortPlayingId){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
+}
+function isActiveShortItem(item){
+  if(!$("viewShorts").classList.contains("active")) return false;
+  if(visibleShortItem) return visibleShortItem===item;
+  return $("feed").querySelector(".shortItem")===item;
+}
+function setOverlay(item, show){
+  var ov=item ? item.querySelector(".playOverlay") : null;
+  if(ov) ov.classList.toggle("hidden", !show);
+}
+function tryPlayShort(rec){
+  if(!rec||!rec.player||!rec.ready||state.locked) return;
+  try{
+    if(shortSoundOn){ rec.player.unMute(); } else { rec.player.mute(); }
+    rec.player.playVideo();
+  }catch(e){}
+  // Fallback: if playback still has not started (autoplay policy), retry muted.
+  // If it still cannot start, the play overlay remains visible for a tap.
+  setTimeout(function(){
+    if(state.locked||!rec.player) return;
+    if(!isActiveShortItem(rec.item)) return;
+    var st=-1; try{ st=rec.player.getPlayerState(); }catch(e){}
+    if(st!==1 && st!==3){
+      try{ rec.player.mute(); rec.player.playVideo(); }catch(e){}
+    }
+  },900);
+}
+function ensureShortPlayer(item){
+  if(!item||!item.dataset.key) return null;
+  var key=item.dataset.key;
+  var rec=state.shortPlayers[key];
+  if(rec) return rec;
+  if(!document.getElementById(key)) return null;
+  rec={player:null, item:item, vid:item.dataset.vid, ready:false};
+  state.shortPlayers[key]=rec;
+  var create=function(){
+    if(!item.isConnected) return;
+    if(typeof YT==="undefined"||!YT.Player){ setTimeout(create,600); return; }
+    rec.player=new YT.Player(key,{
+      videoId:rec.vid, host:"https://www.youtube-nocookie.com",
+      playerVars:{rel:0,modestbranding:1,playsinline:1,controls:1},
+      events:{
+        onReady:function(){
+          rec.ready=true;
+          try{ rec.player.mute(); }catch(e){}
+          if(isActiveShortItem(item)) tryPlayShort(rec);
+        },
+        onStateChange:function(e){
+          if(e.data===YT.PlayerState.PLAYING){
+            state.shortPlayingId=rec.vid; state.playing=true;
+            state.currentShort={id:rec.vid,title:item.dataset.title,channel:item.dataset.channel||""};
+            recordHistStart(rec.vid, item.dataset.title, item.dataset.channel||"", "short");
+            setOverlay(item,false);
+            if(shortSoundOn){ try{ rec.player.unMute(); }catch(err){} }
+            renderTimer();
+          }
+          else if(e.data===YT.PlayerState.ENDED){
+            if(state.shortPlayingId===rec.vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
+            setOverlay(item,true);
+            var nx=item.nextElementSibling;
+            while(nx && !nx.classList.contains("shortItem")) nx=nx.nextElementSibling;
+            if(nx) nx.scrollIntoView({behavior:"smooth"});
+            renderTimer();
+          }
+          else if(e.data===YT.PlayerState.PAUSED){
+            if(state.shortPlayingId===rec.vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
+            if(isActiveShortItem(item)) setOverlay(item,true);
+            renderTimer();
+          }
+        }
+      }
+    });
+  };
+  create();
+  return rec;
+}
+function kickShorts(){
+  if(state.locked) return;
+  var item=visibleShortItem || $("feed").querySelector(".shortItem[data-key]");
+  if(!item) return;
+  var rec=ensureShortPlayer(item);
+  if(rec) tryPlayShort(rec);
 }
 function isMainPlaying(){
   try{ return mainPlayer && mainPlayer.getPlayerState && mainPlayer.getPlayerState()===1; }catch(e){ return false; }
 }
 function buildFeed(videos){
-  var feed=$("feed"); feed.innerHTML=""; state.shortPlayers={};
+  var feed=$("feed"); feed.innerHTML=""; state.shortPlayers={}; state.shortPlayingId=null; visibleShortItem=null;
   if(shortObserver) shortObserver.disconnect();
   videos.forEach(function(v, idx){
-    var item=document.createElement("div"); item.className="shortItem"; item.dataset.vid=v.id; item.dataset.title=v.title||""; item.dataset.channel=v.channel||"";
-    item.innerHTML='<div class="shortFrame"><div id="short-'+v.id+'-'+idx+'"></div>'
-      +'<div class="shortActions"><button type="button" class="likeBtn'+(isLiked(v.id)?" liked":"")+'" data-like="'+v.id+'" aria-label="いいね"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>いいね</span></button></div>'
-      +'<div class="shortInfo">'+(v.channel?'<div class="ch">@'+escapeHtml(v.channel)+'</div>':"")+'<div class="ti">'+escapeHtml(v.title||"")+'</div></div></div>';
+    var key="short-"+v.id+"-"+idx;
+    var item=document.createElement("div"); item.className="shortItem";
+    item.dataset.vid=v.id; item.dataset.title=v.title||""; item.dataset.channel=v.channel||""; item.dataset.key=key;
+    item.innerHTML='<div class="shortFrame"><div id="'+key+'"></div>'
+      +'<div class="shortActions">'
+      +'<button type="button" class="actBtn soundBtn" aria-label="音のオン・オフ"></button>'
+      +'<button type="button" class="likeBtn'+(isLiked(v.id)?" liked":"")+'" data-like="'+v.id+'" aria-label="いいね"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>いいね</span></button>'
+      +'</div>'
+      +'<div class="shortInfo">'+(v.channel?'<div class="ch">@'+escapeHtml(v.channel)+'</div>':"")+'<div class="ti">'+escapeHtml(v.title||"")+'</div></div></div>'
+      +'<button type="button" class="playOverlay" aria-label="再生する"><span class="poCircle"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>';
     var lb=item.querySelector(".likeBtn");
     lb.addEventListener("click",function(){ lb.classList.toggle("liked", toggleLike(v.id)); });
+    var sb=item.querySelector(".soundBtn");
+    sb.addEventListener("click",function(){
+      shortSoundOn=!shortSoundOn;
+      renderSoundBtns();
+      var curItem=visibleShortItem||item;
+      var curRec=curItem.dataset.key ? state.shortPlayers[curItem.dataset.key] : null;
+      if(curRec&&curRec.player&&curRec.ready){
+        try{
+          if(shortSoundOn){ curRec.player.unMute(); curRec.player.playVideo(); }
+          else { curRec.player.mute(); }
+        }catch(e){}
+      }
+    });
+    var ov=item.querySelector(".playOverlay");
+    ov.addEventListener("click",function(){
+      if(state.locked) return;
+      visibleShortItem=item;
+      var rec=ensureShortPlayer(item);
+      if(rec) tryPlayShort(rec);
+    });
     feed.appendChild(item);
   });
+  renderSoundBtns();
   var hint=document.createElement("div"); hint.className="shortHint"; hint.textContent="— おしまい — 上下にスワイプして見てね";
   feed.appendChild(hint);
-  // Create players (lazy-ish: create all, they start paused/cued)
-  var items=feed.querySelectorAll(".shortItem");
-  items.forEach(function(item, idx){
-    var vid=item.dataset.vid; var holder=item.querySelector("[id^='short-']");
-    var create=function(){
-      if(holder.dataset.done) return; holder.dataset.done="1";
-      if(typeof YT==="undefined"||!YT.Player){ setTimeout(create,600); return; }
-      var p=new YT.Player(holder.id,{
-        videoId:vid, host:"https://www.youtube-nocookie.com",
-        playerVars:{rel:0,modestbranding:1,playsinline:1,controls:1},
-        events:{ onStateChange:function(e){
-          if(e.data===YT.PlayerState.PLAYING){ state.shortPlayingId=vid; state.playing=true; state.currentShort={id:vid,title:item.dataset.title,channel:item.dataset.channel||""}; recordHistStart(vid, item.dataset.title, item.dataset.channel||"", "short"); renderTimer(); }
-          else if(e.data===YT.PlayerState.ENDED){
-            if(state.shortPlayingId===vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; renderTimer(); }
-            var nx=item.nextElementSibling;
-            while(nx && !nx.classList.contains("shortItem")) nx=nx.nextElementSibling;
-            if(nx) nx.scrollIntoView({behavior:"smooth"});
-          }
-          else if(e.data===YT.PlayerState.PAUSED&&state.shortPlayingId===vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; renderTimer(); }
-        }}
-      });
-      state.shortPlayers[vid]=p;
-    };
-    create();
-  });
+  // Players are NOT created here. Each player is created lazily by the
+  // IntersectionObserver when its item first becomes visible, so building
+  // the feed while the Shorts view is hidden is safe, and playback starts
+  // when the user opens the Shorts tab.
   shortObserver=new IntersectionObserver(function(entries){
     entries.forEach(function(en){
-      var vid=en.target.dataset.vid; var p=state.shortPlayers[vid];
-      if(state.locked) return;
+      var item=en.target;
+      if(!item.dataset.key) return;
       if(en.intersectionRatio>=0.6){
-        // pause main
+        visibleShortItem=item;
+        if(state.locked) return;
         try{ if(mainPlayer&&mainPlayer.pauseVideo) mainPlayer.pauseVideo(); }catch(e){}
-        Object.keys(state.shortPlayers).forEach(function(k){ if(k!==vid){ try{ state.shortPlayers[k].pauseVideo(); }catch(e){} } });
-        state.currentShort={id:vid,title:en.target.dataset.title,channel:en.target.dataset.channel||""};
-        if(p&&p.playVideo){ try{ p.playVideo(); }catch(e){} }
+        Object.keys(state.shortPlayers).forEach(function(k){
+          var rec=state.shortPlayers[k];
+          if(rec.item!==item){ try{ rec.player.pauseVideo(); }catch(e){} }
+        });
+        state.currentShort={id:item.dataset.vid,title:item.dataset.title,channel:item.dataset.channel||""};
+        var rec=ensureShortPlayer(item);
+        if(rec) tryPlayShort(rec);
       } else {
-        if(p&&p.pauseVideo){ try{ p.pauseVideo(); }catch(e){} }
-        if(state.shortPlayingId===vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; renderTimer(); }
+        if(visibleShortItem===item) visibleShortItem=null;
+        var rec2=state.shortPlayers[item.dataset.key];
+        if(rec2&&rec2.player){ try{ rec2.player.pauseVideo(); }catch(e){} }
+        if(state.shortPlayingId===item.dataset.vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; renderTimer(); }
       }
     });
   },{root:feed,threshold:[0.6]});
-  items.forEach(function(it){ shortObserver.observe(it); });
+  feed.querySelectorAll(".shortItem").forEach(function(it){ shortObserver.observe(it); });
   feed.scrollTop=0;
+  if($("viewShorts").classList.contains("active")) kickShorts();
 }
 $("shortsSearchBtn").addEventListener("click", doShortsSearch);
 $("shortsQuery").addEventListener("keydown",function(e){ if(e.key==="Enter") doShortsSearch(); });
@@ -771,6 +930,7 @@ function doShortsSearch(){
     msg.textContent="Shorts検索にはAPIキーが必要です。保護者設定でキーを入れてください。キーなしでは下の「URLでShortsを追加する」が使えます。";
     msg.className="msg err"; return;
   }
+  recordSearch(q);
   msg.textContent="Shortsをさがしています…"; msg.className="msg";
   searchYouTube(q,"short",25).then(function(items){
     if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
@@ -807,10 +967,6 @@ function unlock(extraMin){
   state.locked=false;
   if(extraMin){
     state.sessionLeft += extraMin*60;
-    // If daily was the blocker, extend today's allowance too
-    if(dailyLeftSec()<=0){
-      localStorage.setItem(extraDailyKey(), String(getInt(extraDailyKey(),0)+extraMin));
-    }
     if(state.sessionLeft<=0) state.sessionLeft=extraMin*60;
   }
   $("lockScreen").classList.remove("show");
@@ -820,7 +976,6 @@ function renderSettingsSoft(){ if(!$("parentSettings").classList.contains("hidde
 function checkLock(){
   if(state.locked) return;
   if(state.sessionLeft<=0){ lock("1回の時間がおしまいになりました。また休んでから見ようね。"); }
-  else if(dailyLeftSec()<=0){ lock("今日の分はおしまいです。また明日見ようね。"); }
 }
 setInterval(function(){
   if(state.locked) return;
@@ -864,7 +1019,6 @@ $("lockEndBtn").addEventListener("click",function(){
   state.lockUnlocked=false; state.lockPinBuffer=""; dots($("lockPinDots"),0); $("lockExt").classList.add("hidden");
 });
 
-/* If daily already exhausted on load, lock immediately only after first play attempt is blocked by check in playVideo path */
 renderTimer();
 setInterval(function(){ renderTimer(); },5000);
 document.addEventListener("visibilitychange",function(){ if(document.hidden){ /* keep state; timer only ticks while playing */ } });
