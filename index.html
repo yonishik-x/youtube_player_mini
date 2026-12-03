@@ -747,7 +747,20 @@ var shortObserver=null;
    programmatic playback, so shorts always start muted; the sound button
    (a user gesture) unmutes, and that choice is remembered for later shorts. */
 var visibleShortItem=null;
+var visibleShortKey=null;
+var shortRetryTimers={};
 var shortSoundOn=false;
+function setVisibleShort(item){
+  visibleShortItem=item||null;
+  visibleShortKey=item?item.dataset.key:null;
+  if(item) scheduleShortRetries(item);
+}
+function stopShortRetries(key){
+  if(key&&shortRetryTimers[key]){ clearInterval(shortRetryTimers[key]); delete shortRetryTimers[key]; }
+}
+function stopAllShortRetries(){
+  Object.keys(shortRetryTimers).forEach(function(k){ stopShortRetries(k); });
+}
 function speakerSvg(on){
   if(on) return '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
   return '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -758,6 +771,7 @@ function renderSoundBtns(){
   });
 }
 function pauseAllShorts(){
+  stopAllShortRetries();
   Object.keys(state.shortPlayers).forEach(function(k){
     var rec=state.shortPlayers[k];
     try{ if(rec&&rec.player&&rec.player.pauseVideo) rec.player.pauseVideo(); }catch(e){}
@@ -790,6 +804,44 @@ function tryPlayShort(rec){
     }
   },900);
 }
+/* The visible short MUST end up playing: a single playVideo() call can be
+   lost when it is issued mid-scroll or before the player is ready, and no
+   further intersection event fires once the scroll settles. So playback of
+   the visible item is re-asserted from the observer, from onReady, from a
+   short retry loop, and after an ENDED auto-scroll. */
+function ensureVisibleShortPlaying(){
+  if(state.locked) return;
+  if(!$("viewShorts").classList.contains("active")) return;
+  var item=visibleShortItem;
+  if(!item||!item.dataset.key) return;
+  var rec=ensureShortPlayer(item);
+  if(!rec||!rec.player||!rec.ready) return;
+  var st=-1; try{ st=rec.player.getPlayerState(); }catch(e){}
+  if(st!==1 && st!==3) tryPlayShort(rec);
+}
+function scheduleShortRetries(item){
+  if(!item||!item.dataset.key) return;
+  var key=item.dataset.key;
+  stopShortRetries(key);
+  var tries=0;
+  shortRetryTimers[key]=setInterval(function(){
+    tries++;
+    var rec=state.shortPlayers[key];
+    var st=-1;
+    if(rec&&rec.player&&rec.ready){ try{ st=rec.player.getPlayerState(); }catch(e){} }
+    if(st===1){ stopShortRetries(key); return; }
+    if(tries>6 || visibleShortKey!==key || state.locked || !$("viewShorts").classList.contains("active")){ stopShortRetries(key); return; }
+    ensureVisibleShortPlaying();
+  },800);
+}
+function shortItemAtFeedCenter(){
+  var feed=$("feed"); if(!feed) return null;
+  var items=feed.querySelectorAll(".shortItem[data-key]");
+  if(!items.length) return null;
+  var idx=Math.round(feed.scrollTop/Math.max(1,feed.clientHeight));
+  if(idx<0) idx=0; if(idx>=items.length) idx=items.length-1;
+  return items[idx];
+}
 function ensureShortPlayer(item){
   if(!item||!item.dataset.key) return null;
   var key=item.dataset.key;
@@ -808,7 +860,7 @@ function ensureShortPlayer(item){
         onReady:function(){
           rec.ready=true;
           try{ rec.player.mute(); }catch(e){}
-          if(isActiveShortItem(item)) tryPlayShort(rec);
+          if(isActiveShortItem(item)){ tryPlayShort(rec); ensureVisibleShortPlaying(); scheduleShortRetries(item); }
         },
         onStateChange:function(e){
           if(e.data===YT.PlayerState.PLAYING){
@@ -824,7 +876,18 @@ function ensureShortPlayer(item){
             setOverlay(item,true);
             var nx=item.nextElementSibling;
             while(nx && !nx.classList.contains("shortItem")) nx=nx.nextElementSibling;
-            if(nx) nx.scrollIntoView({behavior:"smooth"});
+            if(nx){
+              nx.scrollIntoView({behavior:"smooth"});
+              // A play call issued mid-scroll (or before the next player is
+              // ready) can be lost with no later trigger, so once the smooth
+              // scroll settles, re-mark the item now at the feed centre as
+              // visible and re-assert its playback.
+              setTimeout(function(){
+                var cur=shortItemAtFeedCenter();
+                if(cur && cur!==item) setVisibleShort(cur);
+                ensureVisibleShortPlaying();
+              },800);
+            }
             renderTimer();
           }
           else if(e.data===YT.PlayerState.PAUSED){
@@ -843,14 +906,16 @@ function kickShorts(){
   if(state.locked) return;
   var item=visibleShortItem || $("feed").querySelector(".shortItem[data-key]");
   if(!item) return;
+  setVisibleShort(item);
   var rec=ensureShortPlayer(item);
   if(rec) tryPlayShort(rec);
+  ensureVisibleShortPlaying();
 }
 function isMainPlaying(){
   try{ return mainPlayer && mainPlayer.getPlayerState && mainPlayer.getPlayerState()===1; }catch(e){ return false; }
 }
 function buildFeed(videos){
-  var feed=$("feed"); feed.innerHTML=""; state.shortPlayers={}; state.shortPlayingId=null; visibleShortItem=null;
+  var feed=$("feed"); feed.innerHTML=""; state.shortPlayers={}; state.shortPlayingId=null; visibleShortItem=null; visibleShortKey=null; stopAllShortRetries();
   if(shortObserver) shortObserver.disconnect();
   videos.forEach(function(v, idx){
     var key="short-"+v.id+"-"+idx;
@@ -881,9 +946,10 @@ function buildFeed(videos){
     var ov=item.querySelector(".playOverlay");
     ov.addEventListener("click",function(){
       if(state.locked) return;
-      visibleShortItem=item;
+      setVisibleShort(item);
       var rec=ensureShortPlayer(item);
       if(rec) tryPlayShort(rec);
+      ensureVisibleShortPlaying();
     });
     feed.appendChild(item);
   });
@@ -899,7 +965,7 @@ function buildFeed(videos){
       var item=en.target;
       if(!item.dataset.key) return;
       if(en.intersectionRatio>=0.6){
-        visibleShortItem=item;
+        setVisibleShort(item);
         if(state.locked) return;
         try{ if(mainPlayer&&mainPlayer.pauseVideo) mainPlayer.pauseVideo(); }catch(e){}
         Object.keys(state.shortPlayers).forEach(function(k){
@@ -909,8 +975,10 @@ function buildFeed(videos){
         state.currentShort={id:item.dataset.vid,title:item.dataset.title,channel:item.dataset.channel||""};
         var rec=ensureShortPlayer(item);
         if(rec) tryPlayShort(rec);
+        ensureVisibleShortPlaying();
       } else {
-        if(visibleShortItem===item) visibleShortItem=null;
+        if(visibleShortItem===item) setVisibleShort(null);
+        stopShortRetries(item.dataset.key);
         var rec2=state.shortPlayers[item.dataset.key];
         if(rec2&&rec2.player){ try{ rec2.player.pauseVideo(); }catch(e){} }
         if(state.shortPlayingId===item.dataset.vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; renderTimer(); }
