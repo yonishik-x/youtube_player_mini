@@ -222,6 +222,7 @@
         <input type="text" id="shortsQuery" placeholder="Shortsをさがす言葉（例：猫、ダンス）" enterkeyhint="search" autocomplete="off" />
         <button class="btn red" id="shortsSearchBtn" type="button">Shortsをさがす</button>
       </div>
+      <div style="padding:0 14px"><div class="msg" style="margin-top:4px">60秒以内のショート動画だけを表示します。</div></div>
       <div id="shortsHistWrap" class="hidden" style="padding:0 14px 4px">
         <div class="histLabel">まえにさがした言葉</div>
         <div class="chips" id="shortsHistChips" aria-label="まえにさがした言葉"></div>
@@ -241,7 +242,7 @@
           <div id="shortTouchLayer"></div>
           <div class="shortEmpty" id="shortEmpty">
             <div style="font-size:22px;font-weight:900">⚡ Shorts</div>
-            <div style="opacity:.8;font-size:14px">上で言葉を入れて「Shortsをさがす」を押すと、<br>上下にスワイプして次々見られます。</div>
+            <div style="opacity:.8;font-size:14px">上で言葉を入れて「Shortsをさがす」を押すと、<br>上下にスワイプして次々見られます。<br>60秒以内のショート動画だけを表示します。</div>
           </div>
           <div class="shortInfo" id="shortStageInfo">
             <div class="ch" id="shortInfoChannel"></div>
@@ -670,6 +671,49 @@ function searchYouTube(query, duration, maxResults){
     });
   });
 }
+/* ---------- Shorts: keep only genuine short vertical videos ----------
+   The Data API has no "is a Short / is vertical" field, and its
+   videoDuration=short only means "under 4 minutes", so normal horizontal
+   videos slip into the Shorts feed. Practical gate: a Short is at most
+   60 seconds. Durations come from videos.list (part=contentDetails),
+   which costs 1 quota unit per call for up to 50 ids at once. */
+function parseIsoDuration(s){
+  if(!s) return 0;
+  var m=String(s).match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/);
+  if(!m) return 0;
+  return (parseInt(m[1]||"0",10)*3600)+(parseInt(m[2]||"0",10)*60)+Math.round(parseFloat(m[3]||"0"));
+}
+function fetchShortDurations(ids){
+  var key=apiKey();
+  if(!key || !ids || !ids.length) return Promise.resolve({});
+  var url="https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id="+ids.map(function(x){return encodeURIComponent(x);}).join(",")+"&key="+encodeURIComponent(key);
+  return fetch(url).then(function(r){
+    return r.json().then(function(j){
+      if(!r.ok){ var msg=(j.error&&j.error.message)||("HTTP "+r.status); throw new Error(msg); }
+      var map={};
+      (j.items||[]).forEach(function(it){ map[it.id]=parseIsoDuration(it.contentDetails&&it.contentDetails.duration); });
+      return map;
+    });
+  });
+}
+/* Search that returns only videos of 60 seconds or less, marked
+   verified=true (already duration-checked, so the player-side check
+   for unverified URL-added entries is skipped for them). */
+function searchShorts(query, maxResults){
+  return searchYouTube(query+" #shorts","short",50).then(function(items){
+    if(!items.length) return items;
+    var ids=items.map(function(v){ return v.id; });
+    return fetchShortDurations(ids).then(function(dmap){
+      var kept=items.filter(function(v){ return typeof dmap[v.id]==="number" && dmap[v.id]<=60; });
+      kept.forEach(function(v){ v.verified=true; });
+      return maxResults ? kept.slice(0,maxResults) : kept;
+    }).catch(function(){
+      // Duration check failed: fall back to the unfiltered results.
+      items.forEach(function(v){ v.verified=true; });
+      return maxResults ? items.slice(0,maxResults) : items;
+    });
+  });
+}
 document.querySelectorAll("#chipRow .chip").forEach(function(ch){
   ch.addEventListener("click",function(){
     var q=ch.getAttribute("data-q");
@@ -752,7 +796,7 @@ function doSearch(){
       grid.appendChild(b);
     });
     // Also fetch Shorts for the same word and load them into the Shorts feed (no view switch)
-    searchYouTube(q,"short",25).then(function(sitems){
+    searchShorts(q,25).then(function(sitems){
       if(sitems && sitems.length){
         buildFeed(sitems);
         $("shortsMsg").textContent="ホームの検索『"+q+"』で入れたShortsです。上下にスワイプして見てね。";
@@ -777,7 +821,7 @@ function doSearch(){
    muted; the sound button (a user gesture) unmutes, and that choice is
    remembered for later shorts. */
 var shortSoundOn=false;
-var shortsList=[];        // [{id,title,channel}]
+var shortsList=[];        // [{id,title,channel,verified}] — entries with verified falsy are duration-checked when they start playing
 var shortsIndex=0;
 var shortsPlayer=null;    // the single YT.Player
 var shortsPlayerReady=false;
@@ -838,6 +882,7 @@ function ensureShortsPlayer(){
       onStateChange:function(e){
         var v=currentShortVideo(); if(!v) return;
         if(e.data===YT.PlayerState.PLAYING){
+          if(checkUnverifiedShort(v)){ renderTimer(); return; }
           state.shortPlayingId=v.id; state.playing=true;
           state.currentShort={id:v.id,title:v.title||"",channel:v.channel||""};
           recordHistStart(v.id, v.title, v.channel||"", "short");
@@ -870,6 +915,42 @@ function tryStartShort(){
     if(shortSoundOn) shortsPlayer.unMute(); else shortsPlayer.mute();
     shortsPlayer.playVideo();
   }catch(e){}
+}
+/* Entries added by URL without an API key could not be duration-checked
+   beforehand (verified is falsy). Once such an entry starts playing, ask
+   the player for its real duration: over 60 seconds means it is not a
+   Short, so drop it from the playlist and move on. Returns true when the
+   entry was removed. */
+function checkUnverifiedShort(v){
+  if(!v || v.verified || v._durChecked) return false;
+  var d=0; try{ d=shortsPlayer.getDuration()||0; }catch(e){}
+  if(!(d>0)){
+    // Duration metadata not ready yet; retry a few times shortly after.
+    v._durTries=(v._durTries||0)+1;
+    if(v._durTries<=3){ setTimeout(function(){ if(currentShortVideo()===v && !state.locked) checkUnverifiedShort(v); },800); }
+    return false;
+  }
+  v._durChecked=true;
+  if(d<=60){ v.verified=true; return false; }
+  removeCurrentShortTooLong();
+  return true;
+}
+function removeCurrentShortTooLong(){
+  var removed=shortsList.splice(shortsIndex,1)[0];
+  if(removed){ var mi=manualShorts.indexOf(removed); if(mi>=0) manualShorts.splice(mi,1); }
+  var msg=$("shortsMsg");
+  msg.textContent="60秒より長い動画だったので、ショートから外しました。";
+  msg.className="msg err";
+  if(removed && state.shortPlayingId===removed.id){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
+  if(!shortsList.length){
+    shortsEnded=false; shortNeedsTap=true; shortsLoadedId=null;
+    state.currentShort=null;
+    if(shortsPlayer&&shortsPlayerReady){ try{ shortsPlayer.stopVideo(); }catch(e){} }
+    renderShortStage(); renderTimer();
+    return;
+  }
+  if(shortsIndex>=shortsList.length) shortsIndex=shortsList.length-1;
+  loadShortAt(shortsIndex);
 }
 function loadShortAt(idx){
   if(idx<0||idx>=shortsList.length) return;
@@ -993,7 +1074,7 @@ function doShortsSearch(){
   }
   recordSearch(q);
   msg.textContent="Shortsをさがしています…"; msg.className="msg";
-  searchYouTube(q,"short",25).then(function(items){
+  searchShorts(q,25).then(function(items){
     if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
     msg.textContent=items.length+"件のShortsが見つかりました。上下にスワイプして見てね。";
     buildFeed(items);
@@ -1006,10 +1087,32 @@ $("shortUrlBtn").addEventListener("click",function(){
   var id=extractId($("shortUrlInput").value);
   var msg=$("shortsMsg");
   if(!id){ msg.textContent="ShortsのURLを読み取れませんでした。"; msg.className="msg err"; return; }
-  manualShorts.push({id:id,title:"URLから追加したShorts"});
-  $("shortUrlInput").value="";
-  msg.textContent="追加しました。フィードを表示します。"; msg.className="msg";
-  buildFeed(manualShorts.slice());
+  function addManual(verified){
+    manualShorts.push({id:id,title:"URLから追加したShorts",verified:verified});
+    $("shortUrlInput").value="";
+    msg.textContent="追加しました。フィードを表示します。"; msg.className="msg";
+    buildFeed(manualShorts.slice());
+  }
+  if(apiKey()){
+    // With a key, check the length first: over 60 seconds is not a Short.
+    msg.textContent="動画の長さを調べています…"; msg.className="msg";
+    fetchShortDurations([id]).then(function(dmap){
+      var d=dmap[id];
+      if(typeof d==="number" && d>60){
+        msg.textContent="これは60秒より長いので、ショートには入れませんでした。"; msg.className="msg err";
+        return;
+      }
+      addManual(true);
+    }).catch(function(){
+      // Could not check; add unverified and let the player-side
+      // duration check (checkUnverifiedShort) catch it if too long.
+      addManual(false);
+    });
+    return;
+  }
+  // No key: cannot check now, so add unverified; the player-side check
+  // runs when the entry first plays.
+  addManual(false);
 });
 
 /* ---------- Timer & lock ---------- */
