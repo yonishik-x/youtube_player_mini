@@ -783,7 +783,7 @@ function doSearch(){
   recordSearch(q);
   $("searchSuggest").innerHTML=""; $("searchSuggest").classList.add("hidden");
   msg.textContent="さがしています…"; msg.className="msg"; grid.innerHTML="";
-  searchYouTube(q,"any",20).then(function(items){
+  searchYouTube(q,"any",50).then(function(items){
     if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
     msg.textContent=items.length+"件見つかりました。タップすると再生します。";
     items.forEach(function(v){
@@ -796,7 +796,7 @@ function doSearch(){
       grid.appendChild(b);
     });
     // Also fetch Shorts for the same word and load them into the Shorts feed (no view switch)
-    searchShorts(q,25).then(function(sitems){
+    searchShorts(q,50).then(function(sitems){
       if(sitems && sitems.length){
         buildFeed(sitems);
         $("shortsMsg").textContent="ホームの検索『"+q+"』で入れたShortsです。上下にスワイプして見てね。";
@@ -1074,7 +1074,7 @@ function doShortsSearch(){
   }
   recordSearch(q);
   msg.textContent="Shortsをさがしています…"; msg.className="msg";
-  searchShorts(q,25).then(function(items){
+  searchShorts(q,50).then(function(items){
     if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
     msg.textContent=items.length+"件のShortsが見つかりました。上下にスワイプして見てね。";
     buildFeed(items);
