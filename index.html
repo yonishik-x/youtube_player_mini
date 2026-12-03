@@ -84,12 +84,24 @@
   .shortsShell{margin:-14px}
   .shortsBar{padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap;background:var(--bg)}
   .shortsBar input{flex:1;min-width:180px;font-size:17px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
-  /* Feed height accounts for sticky header (~53px) + shorts bar + fixed bottom nav (~72px) */
-  .feed{height:calc(100dvh - 53px - 72px - 118px);min-height:380px;overflow-y:auto;scroll-snap-type:y mandatory;background:#000;border-radius:0;-webkit-overflow-scrolling:touch}
-  @media (max-width:700px){ .feed{height:calc(100dvh - 53px - 72px - 128px)} }
-  .shortItem{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;background:#000}
-  .shortFrame{height:100%;aspect-ratio:9/16;max-width:100%;position:relative}
-  .shortFrame iframe,.shortFrame>div{width:100%;height:100%}
+  /* Single-player Shorts stage. Height accounts for sticky header (~53px) + shorts bar + fixed bottom nav (~72px) */
+  .shortStage{position:relative;height:calc(100dvh - 53px - 72px - 118px);min-height:380px;background:#000;overflow:hidden}
+  @media (max-width:700px){ .shortStage{height:calc(100dvh - 53px - 72px - 128px)} }
+  .shortStageInner{position:relative;height:100%;display:flex;align-items:center;justify-content:center}
+  .shortStageInner.slideUp{animation:shortSlideUp .3s ease}
+  .shortStageInner.slideDown{animation:shortSlideDown .3s ease}
+  @keyframes shortSlideUp{from{transform:translateY(26px);opacity:.35}to{transform:translateY(0);opacity:1}}
+  @keyframes shortSlideDown{from{transform:translateY(-26px);opacity:.35}to{transform:translateY(0);opacity:1}}
+  .shortPlayerBox{height:100%;aspect-ratio:9/16;max-width:100%;position:relative}
+  .shortPlayerBox iframe,.shortPlayerBox>div{width:100%;height:100%}
+  /* Transparent layer over the iframe: the cross-origin player swallows
+     touch events, so swipes/taps are captured here instead. */
+  #shortTouchLayer{position:absolute;inset:0;z-index:3;touch-action:none}
+  .shortEmpty{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px;line-height:1.8}
+  .shortPos{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;color:#fff;background:rgba(0,0,0,.45);padding:4px 14px;border-radius:999px;font-size:13px;font-weight:700;pointer-events:none}
+  #shortPlayOverlay{z-index:8}
+  .shortStage .shortInfo{z-index:4}
+  .actBtn{color:#fff;font-size:19px;font-weight:900}
   .shortInfo{position:absolute;left:12px;right:76px;bottom:16px;color:#fff;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.85)}
   .shortInfo .ch{font-size:13px;font-weight:700;opacity:.95;margin-bottom:4px}
   .shortInfo .ti{font-size:14px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -115,7 +127,6 @@
   .histRow img.shortThumb{width:84px}
   .histRow .hTitle{font-size:15px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .histRow .hMeta{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
-  .shortHint{text-align:center;color:#fff;opacity:.7;font-size:13px;padding:14px}
   /* Parent */
   .field{margin-top:16px}
   .field label{display:block;font-weight:800;font-size:15px;margin-bottom:8px}
@@ -224,11 +235,27 @@
           </div>
         </details>
       </div>
-      <div class="feed" id="feed">
-        <div class="shortItem"><div style="color:#fff;text-align:center;padding:24px;line-height:1.8">
-          <div style="font-size:22px;font-weight:900">⚡ Shorts</div>
-          <div style="opacity:.8;font-size:14px">上で言葉を入れて「Shortsをさがす」を押すと、<br>上下にスワイプして次々見られるフィードが表示されます。</div>
-        </div></div>
+      <div class="shortStage" id="shortStage">
+        <div class="shortStageInner" id="shortStageInner">
+          <div class="shortPlayerBox" id="shortPlayerBox" style="visibility:hidden"><div id="shortPlayerHolder"></div></div>
+          <div id="shortTouchLayer"></div>
+          <div class="shortEmpty" id="shortEmpty">
+            <div style="font-size:22px;font-weight:900">⚡ Shorts</div>
+            <div style="opacity:.8;font-size:14px">上で言葉を入れて「Shortsをさがす」を押すと、<br>上下にスワイプして次々見られます。</div>
+          </div>
+          <div class="shortInfo" id="shortStageInfo">
+            <div class="ch" id="shortInfoChannel"></div>
+            <div class="ti" id="shortInfoTitle"></div>
+          </div>
+          <div class="shortActions" id="shortStageActions" style="display:none">
+            <button type="button" class="actBtn soundBtn" id="shortSoundBtn" aria-label="音のオン・オフ"></button>
+            <button type="button" class="likeBtn" id="shortLikeBtn" aria-label="いいね"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>いいね</span></button>
+            <button type="button" class="actBtn" id="shortPrevBtn" aria-label="まえのShorts">▲<span>まえ</span></button>
+            <button type="button" class="actBtn" id="shortNextBtn" aria-label="つぎのShorts">▼<span>つぎ</span></button>
+          </div>
+          <div class="shortPos" id="shortPos" style="display:none"></div>
+          <button type="button" class="playOverlay hidden" id="shortPlayOverlay" aria-label="再生する"><span class="poCircle"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>
+        </div>
       </div>
     </div>
   </section>
@@ -351,7 +378,6 @@ var state = {
   pinBuffer: "",
   lockPinBuffer: "",
   lockUnlocked: false,
-  shortPlayers: {}, // holderId -> {player, item, vid, ready}
   shortPlayingId: null,
   tickAcc: 0
 };
@@ -740,27 +766,24 @@ function doSearch(){
   });
 }
 
-/* ---------- Shorts ---------- */
-var shortObserver=null;
-/* Shorts players are created lazily, keyed by holder element id (item index),
-   only when an item first becomes visible. iPad Safari blocks unmuted
-   programmatic playback, so shorts always start muted; the sound button
-   (a user gesture) unmutes, and that choice is remembered for later shorts. */
-var visibleShortItem=null;
-var visibleShortKey=null;
-var shortRetryTimers={};
+/* ---------- Shorts (single player) ---------- */
+/* One YT.Player serves the whole Shorts playlist. Per-item players plus
+   IntersectionObserver play/pause proved unreliable on iPad (a short
+   reached by auto-scroll sat cued or was paused immediately), so the feed
+   is now a single stage: navigation (swipe / wheel / ▲▼ buttons / ENDED)
+   calls loadVideoById on the one player, which autoplays like a normal
+   playlist because the player is already running or gesture-started.
+   iPad Safari blocks unmuted programmatic playback, so shorts start
+   muted; the sound button (a user gesture) unmutes, and that choice is
+   remembered for later shorts. */
 var shortSoundOn=false;
-function setVisibleShort(item){
-  visibleShortItem=item||null;
-  visibleShortKey=item?item.dataset.key:null;
-  if(item) scheduleShortRetries(item);
-}
-function stopShortRetries(key){
-  if(key&&shortRetryTimers[key]){ clearInterval(shortRetryTimers[key]); delete shortRetryTimers[key]; }
-}
-function stopAllShortRetries(){
-  Object.keys(shortRetryTimers).forEach(function(k){ stopShortRetries(k); });
-}
+var shortsList=[];        // [{id,title,channel}]
+var shortsIndex=0;
+var shortsPlayer=null;    // the single YT.Player
+var shortsPlayerReady=false;
+var shortsLoadedId=null;  // video id currently loaded/cued in the player
+var shortNeedsTap=false;  // current item has not reached PLAYING yet
+var shortsEnded=false;    // last item finished; overlay tap replays it
 function speakerSvg(on){
   if(on) return '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
   return '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -770,225 +793,195 @@ function renderSoundBtns(){
     b.innerHTML=speakerSvg(shortSoundOn)+"<span>"+(shortSoundOn?"音あり":"音なし")+"</span>";
   });
 }
-function pauseAllShorts(){
-  stopAllShortRetries();
-  Object.keys(state.shortPlayers).forEach(function(k){
-    var rec=state.shortPlayers[k];
-    try{ if(rec&&rec.player&&rec.player.pauseVideo) rec.player.pauseVideo(); }catch(e){}
-  });
-  if(state.shortPlayingId){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
+function currentShortVideo(){ return shortsList[shortsIndex]||null; }
+function shortsViewActive(){ return $("viewShorts").classList.contains("active"); }
+function renderShortStage(){
+  var v=currentShortVideo();
+  $("shortEmpty").style.display = v ? "none" : "flex";
+  $("shortPlayerBox").style.visibility = (v && shortsLoadedId===v.id) ? "visible" : "hidden";
+  $("shortStageActions").style.display = v ? "flex" : "none";
+  $("shortInfoChannel").textContent = (v && v.channel) ? "@"+v.channel : "";
+  $("shortInfoTitle").textContent = v ? (v.title||"") : "";
+  $("shortPos").textContent = v ? ((shortsIndex+1)+" / "+shortsList.length) : "";
+  $("shortPos").style.display = v ? "block" : "none";
+  var lb=$("shortLikeBtn");
+  lb.classList.toggle("liked", !!(v && isLiked(v.id)));
+  $("shortPrevBtn").style.opacity = (v && shortsIndex>0) ? "1" : ".35";
+  $("shortNextBtn").style.opacity = (v && shortsIndex<shortsList.length-1) ? "1" : ".35";
+  updateShortOverlay();
 }
-function isActiveShortItem(item){
-  if(!$("viewShorts").classList.contains("active")) return false;
-  if(visibleShortItem) return visibleShortItem===item;
-  return $("feed").querySelector(".shortItem")===item;
+function updateShortOverlay(){
+  var v=currentShortVideo();
+  var show = !!(v && shortsViewActive() && !state.locked && (shortNeedsTap || shortsEnded));
+  $("shortPlayOverlay").classList.toggle("hidden", !show);
 }
-function setOverlay(item, show){
-  var ov=item ? item.querySelector(".playOverlay") : null;
-  if(ov) ov.classList.toggle("hidden", !show);
+function applyShortSound(){
+  if(!shortsPlayer||!shortsPlayerReady) return;
+  try{ if(shortSoundOn) shortsPlayer.unMute(); else shortsPlayer.mute(); }catch(e){}
 }
-function tryPlayShort(rec){
-  if(!rec||!rec.player||!rec.ready||state.locked) return;
-  try{
-    if(shortSoundOn){ rec.player.unMute(); } else { rec.player.mute(); }
-    rec.player.playVideo();
-  }catch(e){}
-  // Fallback: if playback still has not started (autoplay policy), retry muted.
-  // If it still cannot start, the play overlay remains visible for a tap.
-  setTimeout(function(){
-    if(state.locked||!rec.player) return;
-    if(!isActiveShortItem(rec.item)) return;
-    var st=-1; try{ st=rec.player.getPlayerState(); }catch(e){}
-    if(st!==1 && st!==3){
-      try{ rec.player.mute(); rec.player.playVideo(); }catch(e){}
-    }
-  },900);
-}
-/* The visible short MUST end up playing: a single playVideo() call can be
-   lost when it is issued mid-scroll or before the player is ready, and no
-   further intersection event fires once the scroll settles. So playback of
-   the visible item is re-asserted from the observer, from onReady, from a
-   short retry loop, and after an ENDED auto-scroll. */
-function ensureVisibleShortPlaying(){
-  if(state.locked) return;
-  if(!$("viewShorts").classList.contains("active")) return;
-  var item=visibleShortItem;
-  if(!item||!item.dataset.key) return;
-  var rec=ensureShortPlayer(item);
-  if(!rec||!rec.player||!rec.ready) return;
-  var st=-1; try{ st=rec.player.getPlayerState(); }catch(e){}
-  if(st!==1 && st!==3) tryPlayShort(rec);
-}
-function scheduleShortRetries(item){
-  if(!item||!item.dataset.key) return;
-  var key=item.dataset.key;
-  stopShortRetries(key);
-  var tries=0;
-  shortRetryTimers[key]=setInterval(function(){
-    tries++;
-    var rec=state.shortPlayers[key];
-    var st=-1;
-    if(rec&&rec.player&&rec.ready){ try{ st=rec.player.getPlayerState(); }catch(e){} }
-    if(st===1){ stopShortRetries(key); return; }
-    if(tries>6 || visibleShortKey!==key || state.locked || !$("viewShorts").classList.contains("active")){ stopShortRetries(key); return; }
-    ensureVisibleShortPlaying();
-  },800);
-}
-function shortItemAtFeedCenter(){
-  var feed=$("feed"); if(!feed) return null;
-  var items=feed.querySelectorAll(".shortItem[data-key]");
-  if(!items.length) return null;
-  var idx=Math.round(feed.scrollTop/Math.max(1,feed.clientHeight));
-  if(idx<0) idx=0; if(idx>=items.length) idx=items.length-1;
-  return items[idx];
-}
-function ensureShortPlayer(item){
-  if(!item||!item.dataset.key) return null;
-  var key=item.dataset.key;
-  var rec=state.shortPlayers[key];
-  if(rec) return rec;
-  if(!document.getElementById(key)) return null;
-  rec={player:null, item:item, vid:item.dataset.vid, ready:false};
-  state.shortPlayers[key]=rec;
-  var create=function(){
-    if(!item.isConnected) return;
-    if(typeof YT==="undefined"||!YT.Player){ setTimeout(create,600); return; }
-    rec.player=new YT.Player(key,{
-      videoId:rec.vid, host:"https://www.youtube-nocookie.com",
-      playerVars:{rel:0,modestbranding:1,playsinline:1,controls:1},
-      events:{
-        onReady:function(){
-          rec.ready=true;
-          try{ rec.player.mute(); }catch(e){}
-          if(isActiveShortItem(item)){ tryPlayShort(rec); ensureVisibleShortPlaying(); scheduleShortRetries(item); }
-        },
-        onStateChange:function(e){
-          if(e.data===YT.PlayerState.PLAYING){
-            state.shortPlayingId=rec.vid; state.playing=true;
-            state.currentShort={id:rec.vid,title:item.dataset.title,channel:item.dataset.channel||""};
-            recordHistStart(rec.vid, item.dataset.title, item.dataset.channel||"", "short");
-            setOverlay(item,false);
-            if(shortSoundOn){ try{ rec.player.unMute(); }catch(err){} }
-            renderTimer();
-          }
-          else if(e.data===YT.PlayerState.ENDED){
-            if(state.shortPlayingId===rec.vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
-            setOverlay(item,true);
-            var nx=item.nextElementSibling;
-            while(nx && !nx.classList.contains("shortItem")) nx=nx.nextElementSibling;
-            if(nx){
-              nx.scrollIntoView({behavior:"smooth"});
-              // A play call issued mid-scroll (or before the next player is
-              // ready) can be lost with no later trigger, so once the smooth
-              // scroll settles, re-mark the item now at the feed centre as
-              // visible and re-assert its playback.
-              setTimeout(function(){
-                var cur=shortItemAtFeedCenter();
-                if(cur && cur!==item) setVisibleShort(cur);
-                ensureVisibleShortPlaying();
-              },800);
-            }
-            renderTimer();
-          }
-          else if(e.data===YT.PlayerState.PAUSED){
-            if(state.shortPlayingId===rec.vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
-            if(isActiveShortItem(item)) setOverlay(item,true);
-            renderTimer();
-          }
+function ensureShortsPlayer(){
+  if(shortsPlayer) return;
+  var v=currentShortVideo();
+  if(!v) return;
+  if(typeof YT==="undefined"||!YT.Player){ setTimeout(ensureShortsPlayer,600); return; }
+  shortsLoadedId=v.id;
+  shortsPlayer=new YT.Player("shortPlayerHolder",{
+    videoId:v.id, host:"https://www.youtube-nocookie.com",
+    playerVars:{rel:0,modestbranding:1,playsinline:1,controls:1},
+    events:{
+      onReady:function(){
+        shortsPlayerReady=true;
+        try{ shortsPlayer.mute(); }catch(e){}
+        renderShortStage();
+        if(shortsViewActive() && !state.locked) tryStartShort();
+      },
+      onStateChange:function(e){
+        var v=currentShortVideo(); if(!v) return;
+        if(e.data===YT.PlayerState.PLAYING){
+          state.shortPlayingId=v.id; state.playing=true;
+          state.currentShort={id:v.id,title:v.title||"",channel:v.channel||""};
+          recordHistStart(v.id, v.title, v.channel||"", "short");
+          shortNeedsTap=false; shortsEnded=false;
+          if(shortSoundOn){ try{ shortsPlayer.unMute(); }catch(err){} }
+          renderShortStage(); renderTimer();
+        }
+        else if(e.data===YT.PlayerState.ENDED){
+          if(state.shortPlayingId===v.id){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
+          if(shortsIndex<shortsList.length-1){ goShort(1); }
+          else { shortsEnded=true; shortNeedsTap=true; renderShortStage(); }
+          renderTimer();
+        }
+        else if(e.data===YT.PlayerState.PAUSED){
+          if(state.shortPlayingId===v.id){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
+          renderTimer();
         }
       }
-    });
-  };
-  create();
-  return rec;
+    }
+  });
+}
+/* Attempt playback of the current item. Muted first (autoplay-safe on
+   iPad); if PLAYING never arrives, shortNeedsTap stays true and the big
+   play overlay remains for a tap. */
+function tryStartShort(){
+  if(state.locked||!shortsPlayer||!shortsPlayerReady) return;
+  var v=currentShortVideo(); if(!v) return;
+  if(shortsLoadedId!==v.id){ loadShortAt(shortsIndex); return; }
+  try{
+    if(shortSoundOn) shortsPlayer.unMute(); else shortsPlayer.mute();
+    shortsPlayer.playVideo();
+  }catch(e){}
+}
+function loadShortAt(idx){
+  if(idx<0||idx>=shortsList.length) return;
+  shortsIndex=idx; shortsEnded=false; shortNeedsTap=true;
+  var v=currentShortVideo();
+  state.currentShort={id:v.id,title:v.title||"",channel:v.channel||""};
+  if(state.shortPlayingId && state.shortPlayingId!==v.id){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
+  renderShortStage();
+  ensureShortsPlayer();
+  if(shortsPlayer&&shortsPlayerReady){
+    shortsLoadedId=v.id;
+    try{
+      if(shortSoundOn) shortsPlayer.unMute(); else shortsPlayer.mute();
+      shortsPlayer.loadVideoById(v.id);
+    }catch(e){}
+    renderShortStage();
+  }
+}
+function goShort(delta){
+  var n=shortsIndex+delta;
+  if(n<0||n>=shortsList.length) return;
+  var inner=$("shortStageInner");
+  inner.classList.remove("slideUp","slideDown"); void inner.offsetWidth;
+  inner.classList.add(delta>0?"slideUp":"slideDown");
+  setTimeout(function(){ inner.classList.remove("slideUp","slideDown"); },320);
+  try{ if(mainPlayer&&mainPlayer.pauseVideo) mainPlayer.pauseVideo(); }catch(e){}
+  loadShortAt(n);
 }
 function kickShorts(){
   if(state.locked) return;
-  var item=visibleShortItem || $("feed").querySelector(".shortItem[data-key]");
-  if(!item) return;
-  setVisibleShort(item);
-  var rec=ensureShortPlayer(item);
-  if(rec) tryPlayShort(rec);
-  ensureVisibleShortPlaying();
+  if(!shortsList.length){ renderShortStage(); return; }
+  renderShortStage();
+  ensureShortsPlayer();
+  if(!shortsPlayer||!shortsPlayerReady) return; // onReady calls tryStartShort
+  var v=currentShortVideo();
+  if(shortsLoadedId!==v.id){ loadShortAt(shortsIndex); return; }
+  var st=-1; try{ st=shortsPlayer.getPlayerState(); }catch(e){}
+  if(st!==1 && st!==3) tryStartShort();
+}
+function pauseAllShorts(){
+  if(shortsPlayer&&shortsPlayerReady){ try{ shortsPlayer.pauseVideo(); }catch(e){} }
+  if(state.shortPlayingId){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
 }
 function isMainPlaying(){
   try{ return mainPlayer && mainPlayer.getPlayerState && mainPlayer.getPlayerState()===1; }catch(e){ return false; }
 }
 function buildFeed(videos){
-  var feed=$("feed"); feed.innerHTML=""; state.shortPlayers={}; state.shortPlayingId=null; visibleShortItem=null; visibleShortKey=null; stopAllShortRetries();
-  if(shortObserver) shortObserver.disconnect();
-  videos.forEach(function(v, idx){
-    var key="short-"+v.id+"-"+idx;
-    var item=document.createElement("div"); item.className="shortItem";
-    item.dataset.vid=v.id; item.dataset.title=v.title||""; item.dataset.channel=v.channel||""; item.dataset.key=key;
-    item.innerHTML='<div class="shortFrame"><div id="'+key+'"></div>'
-      +'<div class="shortActions">'
-      +'<button type="button" class="actBtn soundBtn" aria-label="音のオン・オフ"></button>'
-      +'<button type="button" class="likeBtn'+(isLiked(v.id)?" liked":"")+'" data-like="'+v.id+'" aria-label="いいね"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>いいね</span></button>'
-      +'</div>'
-      +'<div class="shortInfo">'+(v.channel?'<div class="ch">@'+escapeHtml(v.channel)+'</div>':"")+'<div class="ti">'+escapeHtml(v.title||"")+'</div></div></div>'
-      +'<button type="button" class="playOverlay" aria-label="再生する"><span class="poCircle"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>';
-    var lb=item.querySelector(".likeBtn");
-    lb.addEventListener("click",function(){ lb.classList.toggle("liked", toggleLike(v.id)); });
-    var sb=item.querySelector(".soundBtn");
-    sb.addEventListener("click",function(){
-      shortSoundOn=!shortSoundOn;
-      renderSoundBtns();
-      var curItem=visibleShortItem||item;
-      var curRec=curItem.dataset.key ? state.shortPlayers[curItem.dataset.key] : null;
-      if(curRec&&curRec.player&&curRec.ready){
-        try{
-          if(shortSoundOn){ curRec.player.unMute(); curRec.player.playVideo(); }
-          else { curRec.player.mute(); }
-        }catch(e){}
-      }
-    });
-    var ov=item.querySelector(".playOverlay");
-    ov.addEventListener("click",function(){
-      if(state.locked) return;
-      setVisibleShort(item);
-      var rec=ensureShortPlayer(item);
-      if(rec) tryPlayShort(rec);
-      ensureVisibleShortPlaying();
-    });
-    feed.appendChild(item);
-  });
-  renderSoundBtns();
-  var hint=document.createElement("div"); hint.className="shortHint"; hint.textContent="— おしまい — 上下にスワイプして見てね";
-  feed.appendChild(hint);
-  // Players are NOT created here. Each player is created lazily by the
-  // IntersectionObserver when its item first becomes visible, so building
-  // the feed while the Shorts view is hidden is safe, and playback starts
-  // when the user opens the Shorts tab.
-  shortObserver=new IntersectionObserver(function(entries){
-    entries.forEach(function(en){
-      var item=en.target;
-      if(!item.dataset.key) return;
-      if(en.intersectionRatio>=0.6){
-        setVisibleShort(item);
-        if(state.locked) return;
-        try{ if(mainPlayer&&mainPlayer.pauseVideo) mainPlayer.pauseVideo(); }catch(e){}
-        Object.keys(state.shortPlayers).forEach(function(k){
-          var rec=state.shortPlayers[k];
-          if(rec.item!==item){ try{ rec.player.pauseVideo(); }catch(e){} }
-        });
-        state.currentShort={id:item.dataset.vid,title:item.dataset.title,channel:item.dataset.channel||""};
-        var rec=ensureShortPlayer(item);
-        if(rec) tryPlayShort(rec);
-        ensureVisibleShortPlaying();
-      } else {
-        if(visibleShortItem===item) setVisibleShort(null);
-        stopShortRetries(item.dataset.key);
-        var rec2=state.shortPlayers[item.dataset.key];
-        if(rec2&&rec2.player){ try{ rec2.player.pauseVideo(); }catch(e){} }
-        if(state.shortPlayingId===item.dataset.vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; renderTimer(); }
-      }
-    });
-  },{root:feed,threshold:[0.6]});
-  feed.querySelectorAll(".shortItem").forEach(function(it){ shortObserver.observe(it); });
-  feed.scrollTop=0;
-  if($("viewShorts").classList.contains("active")) kickShorts();
+  shortsList=(videos||[]).slice();
+  shortsIndex=0; shortsEnded=false; shortNeedsTap=true;
+  state.shortPlayingId=null;
+  var v=currentShortVideo();
+  state.currentShort = v ? {id:v.id,title:v.title||"",channel:v.channel||""} : null;
+  // Any video already in the player belongs to the old playlist; it is
+  // stale now and gets replaced by loadShortAt when the view is active.
+  if(shortsLoadedId && (!v || shortsLoadedId!==v.id) && !shortsViewActive()) shortsLoadedId=null;
+  renderShortStage();
+  if(shortsViewActive()) kickShorts();
 }
+/* Stage interactions: swipe (via a touch layer over the iframe, which
+   would otherwise swallow touch events), wheel, buttons, overlay. */
+(function(){
+  var stage=$("shortStage"), startX=0, startY=0, startT=0, wheelLock=0;
+  stage.addEventListener("touchstart",function(e){
+    if(e.target.closest(".shortActions")||e.target.closest(".playOverlay")) return;
+    var t=e.touches[0]; startX=t.clientX; startY=t.clientY; startT=Date.now();
+  },{passive:true});
+  stage.addEventListener("touchend",function(e){
+    if(e.target.closest(".shortActions")||e.target.closest(".playOverlay")) return;
+    var t=e.changedTouches[0]; if(!t) return;
+    var dx=t.clientX-startX, dy=t.clientY-startY;
+    if(Math.abs(dy)>48 && Math.abs(dy)>Math.abs(dx)){
+      if(dy<0) goShort(1); else goShort(-1);
+    } else if(Math.abs(dx)<12 && Math.abs(dy)<12 && Date.now()-startT<350){
+      // Tap on the video: toggle play/pause.
+      if(state.locked||!shortsPlayer||!shortsPlayerReady) return;
+      var st=-1; try{ st=shortsPlayer.getPlayerState(); }catch(err){}
+      try{ if(st===1) shortsPlayer.pauseVideo(); else if(!shortsEnded) shortsPlayer.playVideo(); }catch(err){}
+    }
+  },{passive:true});
+  stage.addEventListener("wheel",function(e){
+    var now=Date.now(); if(now-wheelLock<700) return;
+    if(Math.abs(e.deltaY)<12) return;
+    wheelLock=now;
+    if(e.deltaY>0) goShort(1); else goShort(-1);
+  },{passive:true});
+  $("shortPlayOverlay").addEventListener("click",function(){
+    if(state.locked) return;
+    if(shortsEnded){ shortsEnded=false; shortNeedsTap=true; loadShortAt(shortsIndex); return; }
+    shortNeedsTap=true;
+    ensureShortsPlayer();
+    tryStartShort();
+    // playVideo() from this tap is a user gesture, so sound may start too.
+    if(shortsPlayer&&shortsPlayerReady&&shortSoundOn){ try{ shortsPlayer.unMute(); shortsPlayer.playVideo(); }catch(e){} }
+  });
+  $("shortLikeBtn").addEventListener("click",function(){
+    var v=currentShortVideo(); if(!v) return;
+    $("shortLikeBtn").classList.toggle("liked", toggleLike(v.id));
+  });
+  $("shortSoundBtn").addEventListener("click",function(){
+    shortSoundOn=!shortSoundOn;
+    renderSoundBtns();
+    if(shortsPlayer&&shortsPlayerReady){
+      try{
+        if(shortSoundOn){ shortsPlayer.unMute(); shortsPlayer.playVideo(); }
+        else { shortsPlayer.mute(); }
+      }catch(e){}
+    }
+  });
+  $("shortPrevBtn").addEventListener("click",function(){ goShort(-1); });
+  $("shortNextBtn").addEventListener("click",function(){ goShort(1); });
+  renderSoundBtns();
+})();
 $("shortsSearchBtn").addEventListener("click", doShortsSearch);
 $("shortsQuery").addEventListener("keydown",function(e){ if(e.key==="Enter") doShortsSearch(); });
 function doShortsSearch(){
