@@ -8,9 +8,9 @@
 <title>YouTube Kids Timer</title>
 <style>
   :root{
-    --bg:#FFF9EC; --card:#FFFFFF; --ink:#1F2937; --muted:#6B7280; --line:#FDE68A;
-    --red:#E62117; --red-dark:#C81E1E; --yellow:#FFC531; --teal:#0EA5A4; --teal-dark:#0B8382;
-    --pill:#FEF3C7; --shadow:0 8px 24px rgba(0,0,0,.08);
+    --bg:#FFFFFF; --card:#FFFFFF; --ink:#0F0F0F; --muted:#606060; --line:#E5E5E5;
+    --red:#FF0000; --red-dark:#CC0000; --yellow:#FF0000; --teal:#0F0F0F; --teal-dark:#272727;
+    --pill:#F2F2F2; --shadow:0 8px 24px rgba(0,0,0,.08);
     --radius:20px;
   }
   @media (prefers-color-scheme: dark){
@@ -18,30 +18,45 @@
   }
   *{box-sizing:border-box}
   html,body{height:100%}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Roboto,"Helvetica Neue",Arial,"Hiragino Sans","Noto Sans JP",system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   button,input,select{font:inherit}
   button{min-height:48px}
-  .topbar{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 14px 8px;border-bottom:3px solid var(--yellow)}
-  .timerRow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
-  .timerBox{flex:1;min-width:210px;background:var(--ink);color:#fff;border-radius:18px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .timerBox .label{font-size:13px;opacity:.85;font-weight:700;letter-spacing:.02em}
-  .timerBox .time{font-size:38px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .topbar{position:sticky;top:0;z-index:30;background:var(--bg);padding:8px 16px;border-bottom:1px solid var(--line)}
+  .headerRow{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1100px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0}
+  .logoMark{width:34px;height:24px;background:var(--red);border-radius:6px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .logoMark svg{width:14px;height:14px;fill:#fff;margin-left:2px}
+  .wordmark{font-size:19px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+  .wordmark small{display:block;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.04em}
+  .timerRow{display:flex;gap:10px;align-items:center}
+  .timerBox{background:var(--ink);color:#fff;border-radius:999px;padding:6px 16px 6px 14px;display:flex;align-items:center;gap:10px}
+  .timerBox .label{font-size:11px;opacity:.85;font-weight:700;letter-spacing:.02em;line-height:1.25}
+  .timerBox .time{font-size:24px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
   .timerBox.warn{background:#B45309}
   .timerBox.danger{background:var(--red-dark)}
-  .dailyBox{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 14px;min-width:150px;display:flex;flex-direction:column;justify-content:center}
-  .dailyBox .label{font-size:12px;color:var(--muted);font-weight:700}
-  .dailyBox .val{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
-  .tabs{display:flex;gap:8px;margin-top:10px}
-  .tab{flex:1;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:12px 8px;font-size:17px;font-weight:800;cursor:pointer;color:var(--ink)}
-  .tab.active{background:var(--red);border-color:var(--red);color:#fff}
-  .tab.parentTab{flex:0 0 auto;padding-left:18px;padding-right:18px}
+  .dailyBox{background:transparent;border:none;padding:2px 0;display:flex;flex-direction:column;justify-content:center;text-align:right}
+  .dailyBox .label{font-size:11px;color:var(--muted);font-weight:700}
+  .dailyBox .val{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+  .bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line);display:flex;padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+  .navItem{flex:1;background:transparent;border:none;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 4px;font-size:11px;font-weight:500;min-height:56px;border-radius:12px}
+  .navItem svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .navItem .navIco{display:flex;align-items:center;justify-content:center;padding:3px 16px;border-radius:999px}
+  .navItem.active{font-weight:700}
+  .navItem.active .navIco{background:var(--pill)}
+  @media (prefers-color-scheme: dark){ .bottomNav{background:#0F0F0F} }
   main{max-width:1100px;margin:0 auto;padding:14px}
   .view{display:none}
   .view.active{display:block}
-  .card{background:var(--card);border:2px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .card.watchCard{border:none;box-shadow:none;padding:0;border-radius:0}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border:none;background:var(--pill);color:var(--ink);border-radius:8px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:40px}
+  .chip:active{background:var(--ink);color:#fff}
+  @media (prefers-color-scheme: dark){ .chip{background:#272727} }
   .searchRow{display:flex;gap:8px;flex-wrap:wrap}
   .searchRow input[type=text]{flex:1;min-width:200px;font-size:18px;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
-  .btn{border:none;border-radius:14px;padding:12px 20px;font-weight:800;font-size:16px;cursor:pointer;background:var(--teal);color:#fff;min-height:52px}
+  .btn{border:none;border-radius:999px;padding:12px 20px;font-weight:700;font-size:16px;cursor:pointer;background:var(--teal);color:#fff;min-height:52px}
   .btn:active{transform:scale(.98)}
   .btn.red{background:var(--red)} .btn.ghost{background:var(--pill);color:var(--ink)} .btn.dark{background:var(--ink);color:#fff}
   .btn:disabled{opacity:.5}
@@ -53,12 +68,18 @@
   .playerEmpty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;gap:8px}
   .playerEmpty .big{font-size:26px;font-weight:900}
   .playerEmpty .small{font-size:14px;opacity:.8;line-height:1.6}
-  .nowTitle{margin-top:10px;font-size:16px;font-weight:800;line-height:1.4;min-height:22px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:14px}
-  .vcard{background:var(--card);border:2px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;text-align:left;padding:0;width:100%}
-  .vcard img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}
-  .vcard .t{padding:10px 12px;font-size:14px;font-weight:700;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .vcard .c{padding:0 12px 12px;font-size:12px;color:var(--muted)}
+  .nowTitle{margin-top:12px;font-size:20px;font-weight:700;line-height:1.4;min-height:26px}
+  .nowChannel{font-size:14px;color:var(--muted);margin-top:2px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 16px;margin-top:16px}
+  .vcard{background:transparent;border:none;border-radius:0;overflow:visible;cursor:pointer;text-align:left;padding:0;width:100%;color:var(--ink)}
+  .vcard .thumbWrap{position:relative;border-radius:12px;overflow:hidden;background:#000}
+  .vcard img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+  .vcard .dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;font-weight:600;padding:2px 6px;border-radius:5px}
+  .vcard .vMeta{display:flex;gap:10px;padding-top:10px}
+  .vcard .avatar{width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .vcard .vMetaMain{min-width:0}
+  .vcard .t{font-size:15px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .vcard .c{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.4}
   .msg{margin-top:12px;font-size:14px;color:var(--muted);line-height:1.6;white-space:pre-wrap}
   .msg.err{color:var(--red);font-weight:700}
   details.pasteBox{margin-top:14px}
@@ -67,12 +88,26 @@
   .shortsShell{margin:-14px}
   .shortsBar{padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap;background:var(--bg)}
   .shortsBar input{flex:1;min-width:180px;font-size:17px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
-  .feed{height:calc(100dvh - 218px);min-height:420px;overflow-y:auto;scroll-snap-type:y mandatory;background:#000;border-radius:0;-webkit-overflow-scrolling:touch}
-  @media (max-width:700px){ .feed{height:calc(100dvh - 260px)} }
+  /* Feed height accounts for sticky header (~53px) + shorts bar + fixed bottom nav (~72px) */
+  .feed{height:calc(100dvh - 53px - 72px - 118px);min-height:380px;overflow-y:auto;scroll-snap-type:y mandatory;background:#000;border-radius:0;-webkit-overflow-scrolling:touch}
+  @media (max-width:700px){ .feed{height:calc(100dvh - 53px - 72px - 128px)} }
   .shortItem{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;background:#000}
   .shortFrame{height:100%;aspect-ratio:9/16;max-width:100%;position:relative}
   .shortFrame iframe,.shortFrame>div{width:100%;height:100%}
-  .shortCap{position:absolute;left:12px;right:12px;bottom:14px;color:#fff;font-size:14px;font-weight:700;line-height:1.4;text-shadow:0 1px 6px rgba(0,0,0,.8);pointer-events:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .shortInfo{position:absolute;left:12px;right:76px;bottom:16px;color:#fff;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.85)}
+  .shortInfo .ch{font-size:13px;font-weight:700;opacity:.95;margin-bottom:4px}
+  .shortInfo .ti{font-size:14px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .shortActions{position:absolute;right:8px;bottom:64px;display:flex;flex-direction:column;align-items:center;gap:16px;z-index:5}
+  .likeBtn{position:relative;width:52px;height:52px;border-radius:50%;border:none;background:rgba(255,255,255,.16);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+  .likeBtn svg{width:26px;height:26px;fill:rgba(255,255,255,.35);stroke:#fff;stroke-width:1.6}
+  .likeBtn span{position:absolute;top:56px;left:50%;transform:translateX(-50%);font-size:11px;color:#fff;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.8);white-space:nowrap}
+  .likeBtn.liked svg{fill:#FF0000;stroke:#FF0000}
+  .histGroup{font-size:16px;font-weight:700;margin:18px 0 6px}
+  .histRow{display:flex;gap:12px;width:100%;background:transparent;border:none;cursor:pointer;text-align:left;padding:8px 4px;align-items:flex-start;color:var(--ink)}
+  .histRow img{width:150px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000;flex:0 0 auto}
+  .histRow img.shortThumb{width:84px}
+  .histRow .hTitle{font-size:15px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .histRow .hMeta{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
   .shortHint{text-align:center;color:#fff;opacity:.7;font-size:13px;padding:14px}
   /* Parent */
   .field{margin-top:16px}
@@ -105,33 +140,39 @@
 <body>
 
 <header class="topbar">
-  <div class="timerRow">
-    <div class="timerBox" id="timerBox">
-      <div>
-        <div class="label">⏱ のこり時間</div>
-        <div style="font-size:12px;opacity:.75" id="timerState">動画をえらんでね</div>
-      </div>
-      <div class="time" id="timerTime">--:--</div>
+  <div class="headerRow">
+    <div class="brand">
+      <div class="logoMark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+      <div class="wordmark">YouTube Kids Timer<small>キッズタイマー</small></div>
     </div>
-    <div class="dailyBox">
-      <div class="label">今日のこり</div>
-      <div class="val" id="dailyVal">--分</div>
+    <div class="timerRow">
+      <div class="dailyBox">
+        <div class="label">今日のこり</div>
+        <div class="val" id="dailyVal">--分</div>
+      </div>
+      <div class="timerBox" id="timerBox">
+        <div class="label">⏱ のこり時間<br><span id="timerState">動画をえらんでね</span></div>
+        <div class="time" id="timerTime">--:--</div>
+      </div>
     </div>
   </div>
-  <nav class="tabs" aria-label="画面きりかえ">
-    <button class="tab active" id="tabVideo" type="button">🎬 動画</button>
-    <button class="tab" id="tabShorts" type="button">⚡ Shorts</button>
-    <button class="tab parentTab" id="tabParent" type="button">🔒 保護者</button>
-  </nav>
 </header>
 
 <main>
   <!-- ===== Video view ===== -->
   <section class="view active" id="viewVideo">
-    <div class="card">
+    <div class="card watchCard">
       <div class="searchRow">
         <input type="text" id="searchInput" placeholder="見たい動画をさがす（例：電車、恐竜、歌）" enterkeyhint="search" autocomplete="off" />
         <button class="btn red" id="searchBtn" type="button">さがす</button>
+      </div>
+      <div class="chips" id="chipRow" aria-label="カテゴリ">
+        <button class="chip" type="button" data-q="">すべて</button>
+        <button class="chip" type="button" data-q="うた">うた</button>
+        <button class="chip" type="button" data-q="電車">電車</button>
+        <button class="chip" type="button" data-q="恐竜">恐竜</button>
+        <button class="chip" type="button" data-q="ダンス">ダンス</button>
+        <button class="chip" type="button" data-q="どうぶつ">どうぶつ</button>
       </div>
       <div id="noKeyNotice"></div>
       <div class="msg" id="searchMsg"></div>
@@ -143,6 +184,7 @@
         </div>
       </div>
       <div class="nowTitle" id="nowTitle"></div>
+      <div class="nowChannel" id="nowChannel"></div>
       <div class="grid" id="results"></div>
       <details class="pasteBox" open>
         <summary>🔗 URLではる（APIキーなしでも使えます）</summary>
@@ -178,6 +220,13 @@
         </div></div>
       </div>
     </div>
+  </section>
+
+  <!-- ===== History view ===== -->
+  <section class="view" id="viewHistory">
+    <h2 style="margin:4px 0 6px;font-size:22px">履歴</h2>
+    <p style="color:var(--muted);line-height:1.7;margin:4px 0">いままでに見た動画です。タップするともう一度再生できます。</p>
+    <div id="historyAllWrap"><div class="msg">まだ履歴がありません。</div></div>
   </section>
 
   <!-- ===== Parent view ===== -->
@@ -249,6 +298,13 @@
   </section>
 </main>
 
+<nav class="bottomNav" aria-label="画面きりかえ">
+  <button class="navItem active" id="navVideo" type="button"><span class="navIco"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span>ホーム</button>
+  <button class="navItem" id="navShorts" type="button"><span class="navIco"><svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>Shorts</button>
+  <button class="navItem" id="navHistory" type="button"><span class="navIco"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"/><path d="M3.5 12H7M3.5 12l2-2.5"/><path d="M12 8v4.5l3 2"/></svg></span>履歴</button>
+  <button class="navItem" id="navParent" type="button"><span class="navIco"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>保護者</button>
+</nav>
+
 <p class="footerNote">広告はYouTubeの仕様上表示されます。コメント欄はありません。このページだけではYouTube公式アプリやブラウザからの視聴は防げません。iPadの「スクリーンタイム」でそちらも合わせて制限することをおすすめします。</p>
 
 <!-- ===== Lock screen ===== -->
@@ -317,6 +373,67 @@ function addHistorySecond(id, title){
   saveHistory(h);
 }
 
+/* ----- Persistent all-history (ykt_history_all) & likes ----- */
+var ALL_HIST_KEY="ykt_history_all", LIKES_KEY="ykt_likes";
+function getAllHistory(){ try{ var a=JSON.parse(localStorage.getItem(ALL_HIST_KEY)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function saveAllHistory(a){ localStorage.setItem(ALL_HIST_KEY, JSON.stringify(a.slice(0,200))); }
+function thumbFor(id, thumb){ return thumb || ("https://i.ytimg.com/vi/"+id+"/hqdefault.jpg"); }
+function recordHistStart(id, title, channel, type, thumb){
+  if(!id) return;
+  var a=getAllHistory(), now=new Date().toISOString(), idx=-1;
+  for(var i=0;i<a.length;i++){ if(a[i].id===id && a[i].type===type){ idx=i; break; } }
+  var e;
+  if(idx>=0){ e=a.splice(idx,1)[0]; if(title) e.title=title; if(channel) e.channel=channel; if(thumb) e.thumb=thumb; e.lastWatchedAt=now; }
+  else { e={id:id, title:title||id, channel:channel||"", type:type, thumb:thumbFor(id,thumb), firstWatchedAt:now, lastWatchedAt:now, seconds:0}; }
+  a.unshift(e); saveAllHistory(a);
+}
+function addAllHistorySecond(id, title, channel, type){
+  if(!id) return;
+  var a=getAllHistory(), found=null;
+  for(var i=0;i<a.length;i++){ if(a[i].id===id && a[i].type===type){ found=a[i]; break; } }
+  if(!found){ recordHistStart(id,title,channel,type); a=getAllHistory(); found=a[0]; }
+  if(found){ found.seconds=(found.seconds||0)+1; found.lastWatchedAt=new Date().toISOString(); if(title) found.title=title; saveAllHistory(a); }
+}
+function getLikes(){ try{ var a=JSON.parse(localStorage.getItem(LIKES_KEY)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function isLiked(id){ return getLikes().indexOf(id)>=0; }
+function toggleLike(id){
+  var a=getLikes(), i=a.indexOf(id);
+  if(i>=0) a.splice(i,1); else a.push(id);
+  localStorage.setItem(LIKES_KEY, JSON.stringify(a));
+  return i<0;
+}
+function renderHistoryAll(){
+  var wrap=$("historyAllWrap"); if(!wrap) return;
+  var a=getAllHistory();
+  if(!a.length){ wrap.innerHTML='<div class="msg">まだ履歴がありません。動画を見るとここに記録されます。</div>'; return; }
+  wrap.innerHTML="";
+  var now=new Date(); var yest=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+  function dayStr(d){ return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+  var groups=[["今日",[]],["昨日",[]],["それ以前",[]]];
+  a.forEach(function(e){
+    var d=new Date(e.lastWatchedAt||e.firstWatchedAt||0);
+    var g = dayStr(d)===dayStr(now) ? 0 : (dayStr(d)===dayStr(yest) ? 1 : 2);
+    groups[g][1].push(e);
+  });
+  groups.forEach(function(g){
+    if(!g[1].length) return;
+    var h=document.createElement("div"); h.className="histGroup"; h.textContent=g[0]; wrap.appendChild(h);
+    g[1].forEach(function(e){
+      var d=new Date(e.lastWatchedAt||e.firstWatchedAt||0);
+      var when=(d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+      var row=document.createElement("button"); row.type="button"; row.className="histRow";
+      row.innerHTML='<img alt="" class="'+(e.type==="short"?"shortThumb":"")+'" src="'+escapeHtml(e.thumb||thumbFor(e.id))+'">'
+        +'<div><div class="hTitle">'+escapeHtml(e.title||e.id)+'</div>'
+        +'<div class="hMeta">'+escapeHtml(e.channel||"")+(e.channel?"<br>":"")+when+' に見た ・ 合計 約'+fmtMin(e.seconds||0)+(e.type==="short"?" ・ Shorts":"")+'</div></div>';
+      row.addEventListener("click",function(){
+        if(e.type==="short"){ showView("Shorts"); buildFeed([{id:e.id,title:e.title,channel:e.channel||""}]); }
+        else { playVideo(e.id, e.title, e.channel||""); window.scrollTo({top:0,behavior:"smooth"}); }
+      });
+      wrap.appendChild(row);
+    });
+  });
+}
+
 function fmt(sec){ sec=Math.max(0,Math.ceil(sec)); var m=Math.floor(sec/60), s=sec%60; return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"); }
 function fmtMin(sec){ return Math.round(sec/60)+"分"; }
 
@@ -336,17 +453,19 @@ function renderTimer(){
 
 /* ---------- Tabs ---------- */
 function showView(name){
-  ["Video","Shorts","Parent"].forEach(function(n){
+  ["Video","Shorts","History","Parent"].forEach(function(n){
     $("view"+n).classList.toggle("active", n===name);
-    $("tab"+n).classList.toggle("active", n===name);
+    $("nav"+n).classList.toggle("active", n===name);
   });
   if(name!=="Shorts"){ pauseAllShorts(); }
   if(name==="Parent"){ resetPinGate(); }
+  if(name==="History"){ renderHistoryAll(); }
   window.scrollTo(0,0);
 }
-$("tabVideo").addEventListener("click",function(){ showView("Video"); });
-$("tabShorts").addEventListener("click",function(){ showView("Shorts"); });
-$("tabParent").addEventListener("click",function(){ showView("Parent"); });
+$("navVideo").addEventListener("click",function(){ showView("Video"); });
+$("navShorts").addEventListener("click",function(){ showView("Shorts"); });
+$("navHistory").addEventListener("click",function(){ showView("History"); });
+$("navParent").addEventListener("click",function(){ showView("Parent"); });
 
 /* ---------- PIN pads ---------- */
 function buildPad(el, onDigit){
@@ -445,7 +564,7 @@ $("changePinBtn").addEventListener("click",function(){
   $("pinChangeMsg").textContent="PINを変更しました。"; $("pinChangeMsg").className="msg";
 });
 $("resetHistoryBtn").addEventListener("click",function(){
-  localStorage.removeItem(historyKey()); localStorage.removeItem(dailyUsedKey()); localStorage.removeItem(extraDailyKey());
+  localStorage.removeItem(historyKey()); localStorage.removeItem(dailyUsedKey()); localStorage.removeItem(extraDailyKey()); localStorage.removeItem(ALL_HIST_KEY); renderHistoryAll();
   state.sessionLeft = state.sessionMin*60;
   renderSettings();
 });
@@ -455,7 +574,7 @@ $("lockNowBtn").addEventListener("click",function(){ lock("保護者操作でロ
 function renderNoKeyNotice(){
   var el=$("noKeyNotice");
   if(localStorage.getItem(LS.apiKey)){ el.innerHTML=""; return; }
-  el.innerHTML='<div class="notice">🔑 <b>検索を使うにはAPIキーが必要です。</b> 保護者設定（右上の「🔒 保護者」）で無料キーの取得方法と入力欄をご案内しています。キーがなくても、下の「URLではる」から動画を再生できます。</div>';
+  el.innerHTML='<div class="notice">🔑 <b>検索を使うにはAPIキーが必要です。</b> 保護者設定（下の「保護者」）で無料キーの取得方法と入力欄をご案内しています。キーがなくても、下の「URLではる」から動画を再生できます。</div>';
 }
 renderNoKeyNotice();
 
@@ -485,13 +604,15 @@ function extractId(input){
   var m=input.match(/[?&]v=([A-Za-z0-9_-]{11})/) || input.match(/youtu\.be\/([A-Za-z0-9_-]{11})/) || input.match(/\/shorts\/([A-Za-z0-9_-]{11})/) || input.match(/\/embed\/([A-Za-z0-9_-]{11})/) || input.match(/\/live\/([A-Za-z0-9_-]{11})/);
   return m?m[1]:null;
 }
-function playVideo(id, title){
+function playVideo(id, title, channel){
   if(state.locked) return;
   if(state.sessionLeft<=0){ lock("1回の時間がおしまいになりました。また休んでから見ようね。"); return; }
   if(dailyLeftSec()<=0){ lock("今日の分はおしまいです。また明日見ようね。"); return; }
-  state.current={id:id,title:title||id};
+  state.current={id:id,title:title||id,channel:channel||""};
+  recordHistStart(id, title||id, channel||"", "video");
   $("playerEmpty").style.display="none";
-  $("nowTitle").textContent="▶ "+(title||id);
+  $("nowTitle").textContent=title||id;
+  $("nowChannel").textContent=channel||"";
   pauseAllShorts(); state.shortPlayingId=null;
   if(ytReady && mainPlayer && mainPlayer.loadVideoById){
     mainPlayer.loadVideoById(id);
@@ -500,7 +621,7 @@ function playVideo(id, title){
     // Fallback: direct iframe if API slow
     setTimeout(function(){
       if(pendingVideo && pendingVideo.id===id){
-        $("player").innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?rel=0&modestbranding=1&playsinline=1&autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="border:0"></iframe>';
+        $("player").innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?rel=0&modestbranding=1&playsinline=1&autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="border:0;width:100%;height:100%"></iframe>';
         state.playing=true; renderTimer(); pendingVideo=null;
       }
     },2500);
@@ -508,9 +629,9 @@ function playVideo(id, title){
   showViewKeep("Video");
 }
 function showViewKeep(name){
-  ["Video","Shorts","Parent"].forEach(function(n){
+  ["Video","Shorts","History","Parent"].forEach(function(n){
     $("view"+n).classList.toggle("active", n===name);
-    $("tab"+n).classList.toggle("active", n===name);
+    $("nav"+n).classList.toggle("active", n===name);
   });
 }
 $("urlPlayBtn").addEventListener("click",function(){
@@ -533,6 +654,13 @@ function searchYouTube(query, duration, maxResults){
     });
   });
 }
+document.querySelectorAll("#chipRow .chip").forEach(function(ch){
+  ch.addEventListener("click",function(){
+    var q=ch.getAttribute("data-q");
+    if(q){ $("searchInput").value=q; }
+    doSearch();
+  });
+});
 $("searchBtn").addEventListener("click", doSearch);
 $("searchInput").addEventListener("keydown",function(e){ if(e.key==="Enter") doSearch(); });
 function doSearch(){
@@ -549,8 +677,11 @@ function doSearch(){
     msg.textContent=items.length+"件見つかりました。タップすると再生します。";
     items.forEach(function(v){
       var b=document.createElement("button"); b.type="button"; b.className="vcard";
-      b.innerHTML='<img alt="" src="'+v.thumb+'"><div class="t">'+escapeHtml(v.title)+'</div><div class="c">'+escapeHtml(v.channel||"")+'</div>';
-      b.addEventListener("click",function(){ playVideo(v.id, v.title); window.scrollTo({top:0,behavior:"smooth"}); });
+      var initial=escapeHtml((v.channel||"?").trim().charAt(0)||"?");
+      b.innerHTML='<div class="thumbWrap"><img alt="" src="'+v.thumb+'"></div>'
+        +'<div class="vMeta"><div class="avatar">'+initial+'</div>'
+        +'<div class="vMetaMain"><div class="t">'+escapeHtml(v.title)+'</div><div class="c">'+escapeHtml(v.channel||"")+'</div></div></div>';
+      b.addEventListener("click",function(){ playVideo(v.id, v.title, v.channel); window.scrollTo({top:0,behavior:"smooth"}); });
       grid.appendChild(b);
     });
   }).catch(function(err){
@@ -575,8 +706,12 @@ function buildFeed(videos){
   var feed=$("feed"); feed.innerHTML=""; state.shortPlayers={};
   if(shortObserver) shortObserver.disconnect();
   videos.forEach(function(v, idx){
-    var item=document.createElement("div"); item.className="shortItem"; item.dataset.vid=v.id; item.dataset.title=v.title||"";
-    item.innerHTML='<div class="shortFrame"><div id="short-'+v.id+'-'+idx+'"></div><div class="shortCap">'+escapeHtml(v.title||"")+'</div></div>';
+    var item=document.createElement("div"); item.className="shortItem"; item.dataset.vid=v.id; item.dataset.title=v.title||""; item.dataset.channel=v.channel||"";
+    item.innerHTML='<div class="shortFrame"><div id="short-'+v.id+'-'+idx+'"></div>'
+      +'<div class="shortActions"><button type="button" class="likeBtn'+(isLiked(v.id)?" liked":"")+'" data-like="'+v.id+'" aria-label="いいね"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>いいね</span></button></div>'
+      +'<div class="shortInfo">'+(v.channel?'<div class="ch">@'+escapeHtml(v.channel)+'</div>':"")+'<div class="ti">'+escapeHtml(v.title||"")+'</div></div></div>';
+    var lb=item.querySelector(".likeBtn");
+    lb.addEventListener("click",function(){ lb.classList.toggle("liked", toggleLike(v.id)); });
     feed.appendChild(item);
   });
   var hint=document.createElement("div"); hint.className="shortHint"; hint.textContent="— おしまい — 上下にスワイプして見てね";
@@ -590,10 +725,16 @@ function buildFeed(videos){
       if(typeof YT==="undefined"||!YT.Player){ setTimeout(create,600); return; }
       var p=new YT.Player(holder.id,{
         videoId:vid, host:"https://www.youtube-nocookie.com",
-        playerVars:{rel:0,modestbranding:1,playsinline:1,controls:1,loop:1,playlist:vid},
+        playerVars:{rel:0,modestbranding:1,playsinline:1,controls:1},
         events:{ onStateChange:function(e){
-          if(e.data===YT.PlayerState.PLAYING){ state.shortPlayingId=vid; state.playing=true; renderTimer(); }
-          else if((e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED)&&state.shortPlayingId===vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; renderTimer(); }
+          if(e.data===YT.PlayerState.PLAYING){ state.shortPlayingId=vid; state.playing=true; state.currentShort={id:vid,title:item.dataset.title,channel:item.dataset.channel||""}; recordHistStart(vid, item.dataset.title, item.dataset.channel||"", "short"); renderTimer(); }
+          else if(e.data===YT.PlayerState.ENDED){
+            if(state.shortPlayingId===vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; renderTimer(); }
+            var nx=item.nextElementSibling;
+            while(nx && !nx.classList.contains("shortItem")) nx=nx.nextElementSibling;
+            if(nx) nx.scrollIntoView({behavior:"smooth"});
+          }
+          else if(e.data===YT.PlayerState.PAUSED&&state.shortPlayingId===vid){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; renderTimer(); }
         }}
       });
       state.shortPlayers[vid]=p;
@@ -608,7 +749,7 @@ function buildFeed(videos){
         // pause main
         try{ if(mainPlayer&&mainPlayer.pauseVideo) mainPlayer.pauseVideo(); }catch(e){}
         Object.keys(state.shortPlayers).forEach(function(k){ if(k!==vid){ try{ state.shortPlayers[k].pauseVideo(); }catch(e){} } });
-        state.currentShort={id:vid,title:en.target.dataset.title};
+        state.currentShort={id:vid,title:en.target.dataset.title,channel:en.target.dataset.channel||""};
         if(p&&p.playVideo){ try{ p.playVideo(); }catch(e){} }
       } else {
         if(p&&p.pauseVideo){ try{ p.pauseVideo(); }catch(e){} }
@@ -686,7 +827,7 @@ setInterval(function(){
     state.sessionLeft-=1;
     localStorage.setItem(dailyUsedKey(), String(dailyUsedSec()+1));
     var cur = state.shortPlayingId ? state.currentShort : state.current;
-    if(cur&&cur.id) addHistorySecond(cur.id, cur.title);
+    if(cur&&cur.id){ addHistorySecond(cur.id, cur.title); addAllHistorySecond(cur.id, cur.title, cur.channel||"", state.shortPlayingId ? "short" : "video"); }
     state.tickAcc++;
     if(state.tickAcc>=10){ state.tickAcc=0; renderSettingsSoft(); }
     checkLock();
