@@ -198,6 +198,8 @@
       <div class="nowChannel" id="nowChannel"></div>
       <div class="histLabel hidden" id="resultsLabel" style="margin-top:14px">よく見ている動画</div>
       <div class="grid" id="results"></div>
+      <div class="msg hidden" id="resultsMore">つづきをさがしています…</div>
+      <div id="resultsSentinel" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -656,14 +658,23 @@ function showViewKeep(name){
 }
 /* ---------- Search (Data API) ---------- */
 function apiKey(){ return localStorage.getItem(LS.apiKey)||""; }
-function searchYouTube(query, duration, maxResults){
+/* One page of search results, newest uploads first: order=date asks
+   the API for date order and the client-side sort by publishedAt
+   (descending) enforces it. Returns {items, nextPageToken};
+   nextPageToken is null when there is no further page. Pass a
+   pageToken from a previous call to fetch the next page of the
+   same query (pagination). */
+function searchYouTube(query, duration, maxResults, pageToken){
   var key=apiKey();
-  var url="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults="+(maxResults||20)+"&q="+encodeURIComponent(query)+"&key="+encodeURIComponent(key);
+  var url="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&maxResults="+(maxResults||20)+"&q="+encodeURIComponent(query)+"&key="+encodeURIComponent(key);
   if(duration) url+="&videoDuration="+duration;
+  if(pageToken) url+="&pageToken="+encodeURIComponent(pageToken);
   return fetch(url).then(function(r){
     return r.json().then(function(j){
       if(!r.ok){ var msg=(j.error&&j.error.message)||("HTTP "+r.status); throw new Error(msg); }
-      return (j.items||[]).map(function(it){ return {id:it.id.videoId, title:it.snippet.title, channel:it.snippet.channelTitle, thumb:(it.snippet.thumbnails.medium||it.snippet.thumbnails.default||{}).url, publishedAt:it.snippet.publishedAt||""}; }).filter(function(x){return x.id;});
+      var items=(j.items||[]).map(function(it){ return {id:it.id.videoId, title:it.snippet.title, channel:it.snippet.channelTitle, thumb:(it.snippet.thumbnails.medium||it.snippet.thumbnails.default||{}).url, publishedAt:it.snippet.publishedAt||""}; }).filter(function(x){return x.id;});
+      items.sort(function(x,y){ return String(y.publishedAt||"").localeCompare(String(x.publishedAt||"")); });
+      return {items:items, nextPageToken:j.nextPageToken||null};
     });
   });
 }
@@ -695,19 +706,23 @@ function fetchShortDurations(ids){
 }
 /* Search that returns only videos of 60 seconds or less, marked
    verified=true (already duration-checked, so the player-side check
-   for unverified entries is skipped for them). */
-function searchShorts(query, maxResults){
-  return searchYouTube(query+" #shorts","short",50).then(function(items){
-    if(!items.length) return items;
+   for unverified entries is skipped for them). Items keep the
+   date-descending order of the underlying search page. Returns
+   {items, nextPageToken} like searchYouTube; pass pageToken to
+   fetch the next page of the same query. */
+function searchShorts(query, maxResults, pageToken){
+  return searchYouTube(query+" #shorts","short",50,pageToken).then(function(res){
+    var items=res.items, token=res.nextPageToken;
+    if(!items.length) return {items:[], nextPageToken:token};
     var ids=items.map(function(v){ return v.id; });
     return fetchShortDurations(ids).then(function(dmap){
       var kept=items.filter(function(v){ return dmap[v.id] && typeof dmap[v.id].sec==="number" && dmap[v.id].sec<=60; });
       kept.forEach(function(v){ v.verified=true; if(dmap[v.id].publishedAt) v.publishedAt=dmap[v.id].publishedAt; });
-      return maxResults ? kept.slice(0,maxResults) : kept;
+      return {items:(maxResults ? kept.slice(0,maxResults) : kept), nextPageToken:token};
     }).catch(function(){
       // Duration check failed: fall back to the unfiltered results.
       items.forEach(function(v){ v.verified=true; });
-      return maxResults ? items.slice(0,maxResults) : items;
+      return {items:(maxResults ? items.slice(0,maxResults) : items), nextPageToken:token};
     });
   });
 }
@@ -814,6 +829,48 @@ function renderInitialHome(){
   });
 }
 renderInitialHome();
+/* ---------- Home search pagination (infinite scroll) ----------
+   State for the current home search only. query stays null for the
+   initial history grid, so scrolling there never fetches. Pages
+   arrive newest-first (order=date + publishedAt sort), so appending
+   a page preserves the global date order. */
+var homePage={query:null, nextPageToken:null, loading:false, done:true};
+var homeShownIds={};
+function resetHomePage(q, token){
+  homePage={query:q||null, nextPageToken:token||null, loading:false, done:!token};
+  homeShownIds={};
+}
+function loadMoreHome(){
+  if(homePage.loading || homePage.done || !homePage.query || !homePage.nextPageToken) return;
+  homePage.loading=true;
+  $("resultsMore").classList.remove("hidden");
+  var q=homePage.query, token=homePage.nextPageToken;
+  searchYouTube(q,"any",50,token).then(function(res){
+    // A newer search replaced the state: drop this stale page.
+    if(homePage.query!==q || homePage.nextPageToken!==token) return;
+    res.items.forEach(function(v){
+      if(homeShownIds[v.id]) return;
+      homeShownIds[v.id]=true;
+      $("results").appendChild(makeVideoCard(v));
+    });
+    homePage.nextPageToken=res.nextPageToken;
+    homePage.done=!res.nextPageToken;
+    homePage.loading=false;
+    $("resultsMore").classList.add("hidden");
+  }).catch(function(){
+    // Fail silently: keep the results already shown, just stop the spinner.
+    if(homePage.query===q && homePage.nextPageToken===token){
+      homePage.loading=false;
+      $("resultsMore").classList.add("hidden");
+    }
+  });
+}
+if("IntersectionObserver" in window){
+  var homeSentinelObserver=new IntersectionObserver(function(entries){
+    for(var i=0;i<entries.length;i++){ if(entries[i].isIntersecting){ loadMoreHome(); break; } }
+  },{rootMargin:"400px"});
+  homeSentinelObserver.observe($("resultsSentinel"));
+}
 function doSearch(){
   var q=$("searchInput").value.trim();
   var msg=$("searchMsg"), grid=$("results");
@@ -824,18 +881,25 @@ function doSearch(){
   }
   recordSearch(q);
   searchedThisSession=true;
+  resetHomePage(null,null);
+  $("resultsMore").classList.add("hidden");
   $("homeSearchPanel").classList.add("hidden");
   $("resultsLabel").classList.add("hidden");
   $("searchSuggest").innerHTML=""; $("searchSuggest").classList.add("hidden");
   msg.textContent="さがしています…"; msg.className="msg"; grid.innerHTML="";
-  searchYouTube(q,"any",50).then(function(items){
+  searchYouTube(q,"any",50).then(function(res){
+    var items=res.items;
     if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
+    resetHomePage(q, res.nextPageToken);
     msg.textContent=items.length+"件見つかりました。タップすると再生します。";
     items.forEach(function(v){
+      homeShownIds[v.id]=true;
       grid.appendChild(makeVideoCard(v));
     });
-    // Also fetch Shorts for the same word and load them into the Shorts feed (no view switch)
-    searchShorts(q,50).then(function(sitems){
+    // Also fetch Shorts for the same word and load them into the Shorts feed (no view switch).
+    // First page only: this bundled feed carries no pagination state.
+    searchShorts(q,50).then(function(sres){
+      var sitems=sres.items;
       if(sitems && sitems.length){
         buildFeed(sitems);
         $("shortsMsg").textContent="ホームの検索『"+q+"』で入れたShortsです。上下にスワイプして見てね。";
@@ -868,6 +932,10 @@ var shortsLoadedId=null;  // video id currently loaded/cued in the player
 var shortNeedsTap=false;  // current item has not reached PLAYING yet
 var shortsEnded=false;    // last item finished; stage tap replays it
 var shortCountedForLoad=false; // current short's play already counted for this load
+/* Pagination state for the current Shorts search. query stays null
+   for feeds seeded from history or bundled with a home search, so
+   those never fetch further pages. */
+var shortsPage={query:null, nextPageToken:null, loading:false, done:true};
 function speakerSvg(on){
   if(on) return '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
   return '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -988,6 +1056,32 @@ function removeCurrentShortTooLong(){
   if(shortsIndex>=shortsList.length) shortsIndex=shortsList.length-1;
   loadShortAt(shortsIndex);
 }
+/* Fetch the next page of the current Shorts search in the
+   background and append new items (deduped by id) to shortsList.
+   Pages arrive newest-first, so appending preserves date order.
+   Errors only clear the loading flag; the current feed stays. */
+function maybeLoadMoreShorts(){
+  if(shortsPage.loading || shortsPage.done || !shortsPage.query || !shortsPage.nextPageToken) return;
+  shortsPage.loading=true;
+  var q=shortsPage.query, token=shortsPage.nextPageToken;
+  searchShorts(q,50,token).then(function(res){
+    // A newer search/feed replaced the state: drop this stale page.
+    if(shortsPage.query!==q || shortsPage.nextPageToken!==token) return;
+    var seen={};
+    shortsList.forEach(function(v){ seen[v.id]=true; });
+    res.items.forEach(function(v){
+      if(seen[v.id]) return;
+      seen[v.id]=true;
+      shortsList.push(v);
+    });
+    shortsPage.nextPageToken=res.nextPageToken;
+    shortsPage.done=!res.nextPageToken;
+    shortsPage.loading=false;
+    renderShortStage(); // refresh "n / m" and the next-button state
+  }).catch(function(){
+    if(shortsPage.query===q && shortsPage.nextPageToken===token) shortsPage.loading=false;
+  });
+}
 function loadShortAt(idx){
   if(idx<0||idx>=shortsList.length) return;
   shortsIndex=idx; shortsEnded=false; shortNeedsTap=true;
@@ -1005,6 +1099,8 @@ function loadShortAt(idx){
     }catch(e){}
     renderShortStage();
   }
+  // Reached the last item of a search feed: prefetch its next page.
+  if(idx===shortsList.length-1) maybeLoadMoreShorts();
 }
 function goShort(delta){
   var n=shortsIndex+delta;
@@ -1047,6 +1143,9 @@ function isMainPlaying(){
 }
 function buildFeed(videos){
   shortsFeedSet=true;
+  // A freshly built feed has no pagination state; doShortsSearch
+  // installs its own state after calling buildFeed.
+  shortsPage={query:null, nextPageToken:null, loading:false, done:true};
   shortsList=(videos||[]).slice();
   shortsIndex=0; shortsEnded=false; shortNeedsTap=true;
   state.shortPlayingId=null;
@@ -1143,10 +1242,15 @@ function doShortsSearch(){
   recordSearch(q);
   $("shortsSearchPanel").classList.add("hidden");
   msg.textContent="Shortsをさがしています…"; msg.className="msg";
-  searchShorts(q,50).then(function(items){
+  searchShorts(q,50).then(function(res){
+    var items=res.items;
     if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
     msg.textContent=items.length+"件のShortsが見つかりました。上下にスワイプして見てね。";
     buildFeed(items);
+    shortsPage={query:q, nextPageToken:res.nextPageToken, loading:false, done:!res.nextPageToken};
+    // Already sitting on the last item (e.g. a one-item first page):
+    // start fetching the next page right away.
+    if(shortsIndex>=shortsList.length-1) maybeLoadMoreShorts();
   }).catch(function(err){
     msg.textContent="検索できませんでした："+err.message; msg.className="msg err";
   });
