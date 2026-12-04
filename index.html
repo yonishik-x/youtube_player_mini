@@ -916,8 +916,8 @@ function doSearch(){
   $("searchSuggest").innerHTML=""; $("searchSuggest").classList.add("hidden");
   msg.textContent="さがしています…"; msg.className="msg"; grid.innerHTML="";
   searchYouTube(q,"any",50).then(function(res){
-    // Home results exclude Shorts (<= 60s); the count below and the
-    // cards shown use this filtered list.
+    // Home results exclude Shorts (<= 60s); the cards shown use
+    // this filtered list.
     return filterOutShorts(res.items).then(function(items){
       return {items:items, nextPageToken:res.nextPageToken};
     });
@@ -925,7 +925,7 @@ function doSearch(){
     var items=res.items;
     if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
     resetHomePage(q, res.nextPageToken);
-    msg.textContent=items.length+"件見つかりました。タップすると再生します。";
+    msg.textContent="タップすると再生します。";
     items.forEach(function(v){
       homeShownIds[v.id]=true;
       grid.appendChild(makeVideoCard(v));
@@ -938,7 +938,7 @@ function doSearch(){
         buildFeed(sitems);
         $("shortsMsg").textContent="ホームの検索『"+q+"』で入れたShortsです。上下にスワイプして見てね。";
         $("shortsMsg").className="msg";
-        msg.textContent += "\nShortsにも『"+q+"』の結果を入れました（"+sitems.length+"件）。下の「Shorts」タブで見られます。";
+        msg.textContent += "\nShortsにも『"+q+"』の結果を入れました。下の「Shorts」タブで見られます。";
       }
     }).catch(function(){ /* Shorts fetch is best-effort; video results still show */ });
   }).catch(function(err){
@@ -1279,7 +1279,7 @@ function doShortsSearch(){
   searchShorts(q,50).then(function(res){
     var items=res.items;
     if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
-    msg.textContent=items.length+"件のShortsが見つかりました。上下にスワイプして見てね。";
+    msg.textContent="上下にスワイプして見てね。";
     buildFeed(items);
     shortsPage={query:q, nextPageToken:res.nextPageToken, loading:false, done:!res.nextPageToken};
     // Already sitting on the last item (e.g. a one-item first page):
