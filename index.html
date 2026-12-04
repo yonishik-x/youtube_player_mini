@@ -66,6 +66,15 @@
   .playerEmpty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;gap:8px}
   .playerEmpty .big{font-size:26px;font-weight:900}
   .playerEmpty .small{font-size:14px;opacity:.8;line-height:1.6}
+  /* App-level fullscreen for the main player: a CSS fixed overlay, NOT
+     the native Fullscreen API (unreliable on iPad Safari). z-index 90
+     sits above the bottom nav (40) and header (30) but below the PIN
+     lock screen (100), so the lock still covers it. The iframe keeps
+     width/height 100% and letterboxes the 16:9 video internally. */
+  .playerWrap.fsMode{position:fixed;inset:0;z-index:90;margin-top:0;border-radius:0;aspect-ratio:auto}
+  .playerWrap.fsMode ~ .nowTitle,.playerWrap.fsMode ~ .nowChannel{display:none}
+  .fsExit{display:none;position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:10;background:rgba(0,0,0,.65);color:#fff;border:2px solid rgba(255,255,255,.7);border-radius:999px;padding:12px 20px;font-size:17px;font-weight:900;cursor:pointer;min-height:52px}
+  .playerWrap.fsMode .fsExit{display:block}
   .nowTitle{margin-top:12px;font-size:20px;font-weight:700;line-height:1.4;min-height:26px}
   .nowChannel{font-size:14px;color:var(--muted);margin-top:2px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 16px;margin-top:16px}
@@ -101,7 +110,6 @@
   #shortTouchLayer{position:absolute;inset:0;z-index:3;touch-action:none}
   .shortEmpty{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px;line-height:1.8}
   .shortPos{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;color:#fff;background:rgba(0,0,0,.45);padding:4px 14px;border-radius:999px;font-size:13px;font-weight:700;pointer-events:none}
-  #shortPlayOverlay{z-index:8}
   .shortStage .shortInfo{z-index:4}
   .actBtn{color:#fff;font-size:19px;font-weight:900}
   .shortInfo{position:absolute;left:12px;right:76px;bottom:16px;color:#fff;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.85)}
@@ -115,10 +123,6 @@
   .actBtn{position:relative;width:52px;height:52px;border-radius:50%;border:none;background:rgba(255,255,255,.16);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
   .actBtn svg{width:26px;height:26px;fill:#fff}
   .actBtn span{position:absolute;top:56px;left:50%;transform:translateX(-50%);font-size:11px;color:#fff;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.8);white-space:nowrap}
-  .playOverlay{position:absolute;inset:0;z-index:4;width:100%;background:rgba(0,0,0,.28);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
-  .playOverlay .poCircle{width:88px;height:88px;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
-  .playOverlay .poCircle svg{width:40px;height:40px;fill:#fff;margin-left:4px}
-  .playOverlay.hidden{display:none}
   .suggest{margin-top:6px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
   .suggest button{display:block;width:100%;text-align:left;padding:12px 14px;background:var(--card);color:var(--ink);border:none;border-bottom:1px solid var(--line);cursor:pointer;font-size:16px;min-height:48px}
   .suggest button:last-child{border-bottom:none}
@@ -188,6 +192,7 @@
       <div class="playerWrap" id="playerWrap">
         <div id="player"></div>
         <div class="playerEmpty" id="playerEmpty"></div>
+        <button type="button" class="fsExit" id="fsExitBtn">✕ もどる</button>
       </div>
       <div class="nowTitle" id="nowTitle"></div>
       <div class="nowChannel" id="nowChannel"></div>
@@ -227,7 +232,6 @@
             <button type="button" class="actBtn" id="shortNextBtn" aria-label="つぎのShorts">▼<span>つぎ</span></button>
           </div>
           <div class="shortPos" id="shortPos" style="display:none"></div>
-          <button type="button" class="playOverlay hidden" id="shortPlayOverlay" aria-label="再生する"><span class="poCircle"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>
         </div>
       </div>
     </div>
@@ -435,7 +439,7 @@ function renderHistoryAll(){
         +'<div class="hMeta">'+escapeHtml(metaTop)+(metaTop?"<br>":"")+when+' に見た ・ 再生'+(e.playCount||0)+'回 ・ 合計 約'+fmtMin(e.seconds||0)+(e.type==="short"?" ・ Shorts":"")+'</div></div>';
       row.addEventListener("click",function(){
         if(e.type==="short"){ buildFeed([{id:e.id,title:e.title,channel:e.channel||"",thumb:e.thumb||thumbFor(e.id),publishedAt:e.publishedAt||""}]); showView("Shorts"); }
-        else { playVideo(e.id, e.title, e.channel||"", e.publishedAt||""); window.scrollTo({top:0,behavior:"smooth"}); }
+        else { playVideo(e.id, e.title, e.channel||"", e.publishedAt||""); }
       });
       wrap.appendChild(row);
     });
@@ -462,6 +466,7 @@ function renderTimer(){
 
 /* ---------- Tabs ---------- */
 function showView(name){
+  exitPlayerFs(); // switching views via the bottom nav leaves fullscreen mode
   ["Video","Shorts","History","Parent"].forEach(function(n){
     $("view"+n).classList.toggle("active", n===name);
     $("nav"+n).classList.toggle("active", n===name);
@@ -596,6 +601,29 @@ window.onYouTubeIframeAPIReady=function(){
   });
   if(pendingVideo){ var p=pendingVideo; pendingVideo=null; playVideo(p.id,p.title,p.channel||"",p.publishedAt||""); }
 };
+/* ---------- App-level fullscreen for the main player ----------
+   playVideo() switches the player wrapper into a fixed full-viewport
+   overlay instead of scrolling back to the top of the Home view. The
+   window scroll position is recorded on entry and restored on exit, so
+   the ✕ もどる button returns the user to the exact spot in the list
+   they tapped from. Exiting never touches the player itself, so a
+   video keeps playing in its normal position after exit. */
+var fsMode=false, fsScrollY=0;
+function enterPlayerFs(){
+  var w=$("playerWrap"); if(!w) return;
+  if(!fsMode) fsScrollY=window.scrollY||window.pageYOffset||0;
+  fsMode=true;
+  w.classList.add("fsMode");
+  document.body.style.overflow="hidden";
+}
+function exitPlayerFs(){
+  if(!fsMode) return;
+  fsMode=false;
+  var w=$("playerWrap"); if(w) w.classList.remove("fsMode");
+  document.body.style.overflow="";
+  window.scrollTo(0,fsScrollY);
+}
+$("fsExitBtn").addEventListener("click",function(){ exitPlayerFs(); });
 function playVideo(id, title, channel, publishedAt){
   if(state.locked) return;
   if(state.sessionLeft<=0){ lock("1回の時間がおしまいになりました。また休んでから見ようね。"); return; }
@@ -618,6 +646,7 @@ function playVideo(id, title, channel, publishedAt){
     },2500);
   }
   showViewKeep("Video");
+  enterPlayerFs();
 }
 function showViewKeep(name){
   ["Video","Shorts","History","Parent"].forEach(function(n){
@@ -771,7 +800,7 @@ function makeVideoCard(v){
   b.innerHTML='<div class="thumbWrap"><img alt="" src="'+escapeHtml(v.thumb||thumbFor(v.id))+'"></div>'
     +'<div class="vMeta"><div class="avatar">'+initial+'</div>'
     +'<div class="vMetaMain"><div class="t">'+escapeHtml(v.title||v.id)+'</div><div class="c">'+escapeHtml(meta)+'</div></div></div>';
-  b.addEventListener("click",function(){ playVideo(v.id, v.title, v.channel||"", v.publishedAt||""); window.scrollTo({top:0,behavior:"smooth"}); });
+  b.addEventListener("click",function(){ playVideo(v.id, v.title, v.channel||"", v.publishedAt||""); });
   return b;
 }
 function renderInitialHome(){
@@ -837,7 +866,7 @@ var shortsPlayer=null;    // the single YT.Player
 var shortsPlayerReady=false;
 var shortsLoadedId=null;  // video id currently loaded/cued in the player
 var shortNeedsTap=false;  // current item has not reached PLAYING yet
-var shortsEnded=false;    // last item finished; overlay tap replays it
+var shortsEnded=false;    // last item finished; stage tap replays it
 var shortCountedForLoad=false; // current short's play already counted for this load
 function speakerSvg(on){
   if(on) return '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -864,20 +893,6 @@ function renderShortStage(){
   lb.classList.toggle("liked", !!(v && isLiked(v.id)));
   $("shortPrevBtn").style.opacity = (v && shortsIndex>0) ? "1" : ".35";
   $("shortNextBtn").style.opacity = (v && shortsIndex<shortsList.length-1) ? "1" : ".35";
-  updateShortOverlay();
-}
-function updateShortOverlay(){
-  var v=currentShortVideo();
-  // The big center button must never cover a playing short: whenever the
-  // player reports PLAYING (or BUFFERING towards it) the overlay stays
-  // hidden, regardless of the tap/ended flags. It shows only when the
-  // short is paused, ended, or still waiting for a tap to start.
-  var st=-1;
-  if(shortsPlayer&&shortsPlayerReady){ try{ st=shortsPlayer.getPlayerState(); }catch(e){} }
-  var playing = (st===1 || st===3);
-  var paused = (st===2);
-  var show = !!(v && shortsViewActive() && !state.locked && !playing && (shortNeedsTap || shortsEnded || paused));
-  $("shortPlayOverlay").classList.toggle("hidden", !show);
 }
 function applyShortSound(){
   if(!shortsPlayer||!shortsPlayerReady) return;
@@ -919,7 +934,7 @@ function ensureShortsPlayer(){
         }
         else if(e.data===YT.PlayerState.PAUSED){
           if(state.shortPlayingId===v.id){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
-          renderShortStage(); // lets the center play button appear while paused
+          renderShortStage();
           renderTimer();
         }
       }
@@ -927,8 +942,7 @@ function ensureShortsPlayer(){
   });
 }
 /* Attempt playback of the current item. Muted first (autoplay-safe on
-   iPad); if PLAYING never arrives, shortNeedsTap stays true and the big
-   play overlay remains for a tap. */
+   iPad); if PLAYING never arrives, a tap on the stage retries. */
 function tryStartShort(){
   if(state.locked||!shortsPlayer||!shortsPlayerReady) return;
   var v=currentShortVideo(); if(!v) return;
@@ -1045,11 +1059,11 @@ function buildFeed(videos){
   if(shortsViewActive()) kickShorts();
 }
 /* Stage interactions: swipe (via a touch layer over the iframe, which
-   would otherwise swallow touch events), wheel, buttons, overlay. */
+   would otherwise swallow touch events), wheel, buttons. */
 (function(){
   var stage=$("shortStage"), startX=0, startY=0, startT=0, wheelLock=0;
   var mouseX=null, mouseY=null, lastToggleT=0;
-  function onUi(e){ return !!(e.target&&e.target.closest&&(e.target.closest(".shortActions")||e.target.closest(".playOverlay"))); }
+  function onUi(e){ return !!(e.target&&e.target.closest&&e.target.closest(".shortActions")); }
   /* A single tap on the stage toggles play/pause. The touch path
      (touchend) and the mouse path (click) both funnel into this one
      function, and the 300ms guard makes the pair idempotent: one tap on
@@ -1060,9 +1074,11 @@ function buildFeed(videos){
      over the iframe swallowed it and no click handler existed.) */
   function toggleShortPlay(){
     var now=Date.now(); if(now-lastToggleT<300) return; lastToggleT=now;
-    if(state.locked||!shortsPlayer||!shortsPlayerReady) return;
+    if(state.locked) return;
     if(!currentShortVideo()) return;
     if(shortsEnded){ shortsEnded=false; shortNeedsTap=true; loadShortAt(shortsIndex); return; }
+    if(!shortsPlayer){ loadShortAt(shortsIndex); return; } // creates the player; onReady starts it
+    if(!shortsPlayerReady) return;
     var st=-1; try{ st=shortsPlayer.getPlayerState(); }catch(err){}
     try{
       if(st===1||st===3) shortsPlayer.pauseVideo(); // PLAYING / BUFFERING -> pause
@@ -1097,15 +1113,6 @@ function buildFeed(videos){
     wheelLock=now;
     if(e.deltaY>0) goShort(1); else goShort(-1);
   },{passive:true});
-  $("shortPlayOverlay").addEventListener("click",function(){
-    if(state.locked) return;
-    if(shortsEnded){ shortsEnded=false; shortNeedsTap=true; loadShortAt(shortsIndex); return; }
-    shortNeedsTap=true;
-    ensureShortsPlayer();
-    tryStartShort();
-    // playVideo() from this tap is a user gesture, so sound may start too.
-    if(shortsPlayer&&shortsPlayerReady&&shortSoundOn){ try{ shortsPlayer.unMute(); shortsPlayer.playVideo(); }catch(e){} }
-  });
   $("shortLikeBtn").addEventListener("click",function(){
     var v=currentShortVideo(); if(!v) return;
     $("shortLikeBtn").classList.toggle("liked", toggleLike(v.id));
@@ -1153,6 +1160,7 @@ function lock(reason){
   pauseAllShorts();
   state.lockPinBuffer=""; state.lockUnlocked=false;
   dots($("lockPinDots"),0); $("lockPinErr").textContent=""; $("lockExt").classList.add("hidden");
+  exitPlayerFs();
   $("lockScreen").classList.add("show");
   renderTimer();
 }
