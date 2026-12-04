@@ -23,11 +23,13 @@
   button{min-height:48px}
   .topbar{position:sticky;top:0;z-index:30;background:var(--bg);padding:8px 16px;border-bottom:1px solid var(--line)}
   .headerRow{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1100px;margin:0 auto}
-  .brand{display:flex;align-items:center;gap:9px;min-width:0}
-  .logoMark{width:34px;height:24px;background:var(--red);border-radius:6px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-  .logoMark svg{width:14px;height:14px;fill:#fff;margin-left:2px}
-  .wordmark{font-size:19px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
-  .wordmark small{display:block;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.04em}
+  .iconBtn{background:transparent;border:none;cursor:pointer;padding:8px;display:flex;align-items:center;justify-content:center;border-radius:999px;color:var(--ink);min-height:44px;min-width:44px}
+  .iconBtn:active{background:var(--pill)}
+  .iconBtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .searchPanel{padding-bottom:6px}
+  /* With the Shorts search panel closed (the default), the stage can
+     use the space the search bar used to occupy. */
+  .shortsShell:has(#shortsSearchPanel.hidden) .shortStage{height:calc(100dvh - 53px - 72px - 40px)}
   .timerRow{display:flex;gap:10px;align-items:center}
   .timerBox{background:var(--ink);color:#fff;border-radius:999px;padding:8px 18px;display:flex;align-items:center}
   .timerBox .time{font-size:24px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
@@ -159,10 +161,7 @@
 
 <header class="topbar">
   <div class="headerRow">
-    <div class="brand">
-      <div class="logoMark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
-      <div class="wordmark">YouTube Kids Timer<small>キッズタイマー</small></div>
-    </div>
+    <button class="iconBtn" id="headerSearchBtn" type="button" aria-label="検索を開く"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16.7 16.7"/></svg></button>
     <div class="timerRow">
       <div class="timerBox" id="timerBox">
         <div class="time" id="timerTime">--:--</div>
@@ -175,23 +174,21 @@
   <!-- ===== Video view ===== -->
   <section class="view active" id="viewVideo">
     <div class="card watchCard">
-      <div class="searchRow">
-        <input type="text" id="searchInput" placeholder="見たい動画をさがす（例：電車、恐竜、歌）" enterkeyhint="search" autocomplete="off" />
-        <button class="btn red" id="searchBtn" type="button">さがす</button>
+      <div id="homeSearchPanel" class="searchPanel hidden">
+        <div class="searchRow">
+          <input type="text" id="searchInput" placeholder="見たい動画をさがす（例：電車、恐竜、歌）" enterkeyhint="search" autocomplete="off" />
+          <button class="btn red" id="searchBtn" type="button">さがす</button>
+        </div>
+        <div class="suggest hidden" id="searchSuggest"></div>
+        <div id="searchHistWrap" class="hidden">
+          <div class="histLabel">まえにさがした言葉</div>
+          <div class="chips" id="searchHistChips" aria-label="まえにさがした言葉"></div>
+        </div>
       </div>
-      <div class="suggest hidden" id="searchSuggest"></div>
-      <div id="searchHistWrap" class="hidden">
-        <div class="histLabel">まえにさがした言葉</div>
-        <div class="chips" id="searchHistChips" aria-label="まえにさがした言葉"></div>
-      </div>
-      <div id="noKeyNotice"></div>
       <div class="msg" id="searchMsg"></div>
       <div class="playerWrap" id="playerWrap">
         <div id="player"></div>
-        <div class="playerEmpty" id="playerEmpty">
-          <div class="big">▶ 見たい動画をえらんでね</div>
-          <div class="small">上で検索して、見たい動画をえらんでね。</div>
-        </div>
+        <div class="playerEmpty" id="playerEmpty"></div>
       </div>
       <div class="nowTitle" id="nowTitle"></div>
       <div class="nowChannel" id="nowChannel"></div>
@@ -203,26 +200,25 @@
   <!-- ===== Shorts view ===== -->
   <section class="view" id="viewShorts">
     <div class="shortsShell">
-      <div class="shortsBar">
-        <input type="text" id="shortsQuery" placeholder="Shortsをさがす言葉（例：猫、ダンス）" enterkeyhint="search" autocomplete="off" />
-        <button class="btn red" id="shortsSearchBtn" type="button">Shortsをさがす</button>
-      </div>
-      <div style="padding:0 14px"><div class="msg" style="margin-top:4px">60秒以内のショート動画だけを表示します。</div></div>
-      <div id="shortsHistWrap" class="hidden" style="padding:0 14px 4px">
-        <div class="histLabel">まえにさがした言葉</div>
-        <div class="chips" id="shortsHistChips" aria-label="まえにさがした言葉"></div>
+      <div id="shortsSearchPanel" class="searchPanel hidden">
+        <div class="shortsBar">
+          <input type="text" id="shortsQuery" placeholder="Shortsをさがす言葉（例：猫、ダンス）" enterkeyhint="search" autocomplete="off" />
+          <button class="btn red" id="shortsSearchBtn" type="button">Shortsをさがす</button>
+        </div>
+        <div id="shortsHistWrap" class="hidden" style="padding:0 14px 4px">
+          <div class="histLabel">まえにさがした言葉</div>
+          <div class="chips" id="shortsHistChips" aria-label="まえにさがした言葉"></div>
+        </div>
       </div>
       <div style="padding:0 14px"><div class="msg" id="shortsMsg"></div></div>
       <div class="shortStage" id="shortStage">
         <div class="shortStageInner" id="shortStageInner">
           <div class="shortPlayerBox" id="shortPlayerBox" style="visibility:hidden"><div id="shortPlayerHolder"></div></div>
           <div id="shortTouchLayer"></div>
-          <div class="shortEmpty" id="shortEmpty">
-            <div style="font-size:22px;font-weight:900">⚡ Shorts</div>
-            <div style="opacity:.8;font-size:14px">上で言葉を入れて「Shortsをさがす」を押すと、<br>上下にスワイプして次々見られます。<br>60秒以内のショート動画だけを表示します。</div>
-          </div>
+          <div class="shortEmpty" id="shortEmpty"></div>
           <div class="shortInfo" id="shortStageInfo">
             <div class="ch" id="shortInfoChannel"></div>
+            <div class="ch" id="shortInfoDate"></div>
             <div class="ti" id="shortInfoTitle"></div>
           </div>
           <div class="shortActions" id="shortStageActions" style="display:none">
@@ -380,13 +376,13 @@ var ALL_HIST_KEY="ykt_history_all", LIKES_KEY="ykt_likes";
 function getAllHistory(){ try{ var a=JSON.parse(localStorage.getItem(ALL_HIST_KEY)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
 function saveAllHistory(a){ localStorage.setItem(ALL_HIST_KEY, JSON.stringify(a.slice(0,200))); }
 function thumbFor(id, thumb){ return thumb || ("https://i.ytimg.com/vi/"+id+"/hqdefault.jpg"); }
-function recordHistStart(id, title, channel, type, thumb){
+function recordHistStart(id, title, channel, type, thumb, publishedAt){
   if(!id) return;
   var a=getAllHistory(), now=new Date().toISOString(), idx=-1;
   for(var i=0;i<a.length;i++){ if(a[i].id===id && a[i].type===type){ idx=i; break; } }
   var e;
-  if(idx>=0){ e=a.splice(idx,1)[0]; if(title) e.title=title; if(channel) e.channel=channel; if(thumb) e.thumb=thumb; e.lastWatchedAt=now; }
-  else { e={id:id, title:title||id, channel:channel||"", type:type, thumb:thumbFor(id,thumb), firstWatchedAt:now, lastWatchedAt:now, seconds:0, playCount:0}; }
+  if(idx>=0){ e=a.splice(idx,1)[0]; if(title) e.title=title; if(channel) e.channel=channel; if(thumb) e.thumb=thumb; if(publishedAt) e.publishedAt=publishedAt; e.lastWatchedAt=now; }
+  else { e={id:id, title:title||id, channel:channel||"", type:type, thumb:thumbFor(id,thumb), firstWatchedAt:now, lastWatchedAt:now, seconds:0, playCount:0, publishedAt:publishedAt||""}; }
   a.unshift(e); saveAllHistory(a);
 }
 /* Count one playback start. Called exactly once per fresh load: for
@@ -394,9 +390,9 @@ function recordHistStart(id, title, channel, type, thumb){
    handler, guarded by shortCountedForLoad (reset on every loadShortAt)
    so merely opening the Shorts tab — or pause/resume — does not count.
    Entries stored before playCount existed are treated as 0. */
-function incrementPlayCount(id, title, channel, type, thumb){
+function incrementPlayCount(id, title, channel, type, thumb, publishedAt){
   if(!id) return;
-  recordHistStart(id, title, channel, type, thumb);
+  recordHistStart(id, title, channel, type, thumb, publishedAt);
   var a=getAllHistory();
   for(var i=0;i<a.length;i++){ if(a[i].id===id && a[i].type===type){ a[i].playCount=(a[i].playCount||0)+1; break; } }
   saveAllHistory(a);
@@ -435,13 +431,14 @@ function renderHistoryAll(){
     g[1].forEach(function(e){
       var d=new Date(e.lastWatchedAt||e.firstWatchedAt||0);
       var when=(d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+      var metaTop=[e.channel||"", fmtDate(e.publishedAt)].filter(function(x){return x;}).join(" ・ ");
       var row=document.createElement("button"); row.type="button"; row.className="histRow";
       row.innerHTML='<img alt="" class="'+(e.type==="short"?"shortThumb":"")+'" src="'+escapeHtml(e.thumb||thumbFor(e.id))+'">'
         +'<div><div class="hTitle">'+escapeHtml(e.title||e.id)+'</div>'
-        +'<div class="hMeta">'+escapeHtml(e.channel||"")+(e.channel?"<br>":"")+when+' に見た ・ 再生'+(e.playCount||0)+'回 ・ 合計 約'+fmtMin(e.seconds||0)+(e.type==="short"?" ・ Shorts":"")+'</div></div>';
+        +'<div class="hMeta">'+escapeHtml(metaTop)+(metaTop?"<br>":"")+when+' に見た ・ 再生'+(e.playCount||0)+'回 ・ 合計 約'+fmtMin(e.seconds||0)+(e.type==="short"?" ・ Shorts":"")+'</div></div>';
       row.addEventListener("click",function(){
-        if(e.type==="short"){ buildFeed([{id:e.id,title:e.title,channel:e.channel||""}]); showView("Shorts"); }
-        else { playVideo(e.id, e.title, e.channel||""); window.scrollTo({top:0,behavior:"smooth"}); }
+        if(e.type==="short"){ buildFeed([{id:e.id,title:e.title,channel:e.channel||"",thumb:e.thumb||thumbFor(e.id),publishedAt:e.publishedAt||""}]); showView("Shorts"); }
+        else { playVideo(e.id, e.title, e.channel||"", e.publishedAt||""); window.scrollTo({top:0,behavior:"smooth"}); }
       });
       wrap.appendChild(row);
     });
@@ -449,6 +446,11 @@ function renderHistoryAll(){
 }
 
 function fmt(sec){ sec=Math.max(0,Math.ceil(sec)); var m=Math.floor(sec/60), s=sec%60; return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"); }
+function fmtDate(iso){
+  if(!iso) return "";
+  var d=new Date(iso); if(isNaN(d.getTime())) return "";
+  return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日";
+}
 function fmtMin(sec){ return Math.round(sec/60)+"分"; }
 
 var $ = function(id){ return document.getElementById(id); };
@@ -557,11 +559,11 @@ $("saveKeyBtn").addEventListener("click",function(){
   var v=$("apiKeyInput").value.trim();
   if(v) localStorage.setItem(LS.apiKey,v); else localStorage.removeItem(LS.apiKey);
   $("keyMsg").textContent = v ? "保存しました。検索が使えるようになりました。" : "キーを空にしました。";
-  $("keyMsg").className="msg"; renderNoKeyNotice();
+  $("keyMsg").className="msg";
 });
 $("clearKeyBtn").addEventListener("click",function(){
   localStorage.removeItem(LS.apiKey); $("apiKeyInput").value="";
-  $("keyMsg").textContent="キーを削除しました。"; renderNoKeyNotice();
+  $("keyMsg").textContent="キーを削除しました。";
 });
 $("changePinBtn").addEventListener("click",function(){
   var v=$("newPinInput").value.trim();
@@ -576,14 +578,6 @@ $("resetHistoryBtn").addEventListener("click",function(){
 });
 $("lockNowBtn").addEventListener("click",function(){ lock("保護者操作でロックしました。"); });
 
-/* ---------- No-key notice ---------- */
-function renderNoKeyNotice(){
-  var el=$("noKeyNotice");
-  if(localStorage.getItem(LS.apiKey)){ el.innerHTML=""; return; }
-  el.innerHTML='<div class="notice">🔑 <b>検索を使うにはAPIキーが必要です。</b> 保護者設定（下の「保護者」）で無料キーの取得方法と入力欄をご案内しています。検索を使うときは、保護者設定でAPIキーを入れてください。</div>';
-}
-renderNoKeyNotice();
-
 /* ---------- YouTube players ---------- */
 var mainPlayer=null, ytReady=false, pendingVideo=null;
 window.onYouTubeIframeAPIReady=function(){
@@ -595,7 +589,7 @@ window.onYouTubeIframeAPIReady=function(){
       onStateChange:function(e){
         if(state.current){
           if(e.data===YT.PlayerState.PLAYING){ state.playing=true;
-            try{ var vd=mainPlayer.getVideoData(); if(vd && vd.title && state.current.title!==vd.title){ state.current.title=vd.title; if(vd.author) state.current.channel=vd.author; $("nowTitle").textContent=vd.title; $("nowChannel").textContent=state.current.channel||""; recordHistStart(state.current.id, vd.title, state.current.channel, "video"); } }catch(err){}
+            try{ var vd=mainPlayer.getVideoData(); if(vd && vd.title && state.current.title!==vd.title){ state.current.title=vd.title; if(vd.author) state.current.channel=vd.author; $("nowTitle").textContent=vd.title; $("nowChannel").textContent=state.current.channel||""; recordHistStart(state.current.id, vd.title, state.current.channel, "video", undefined, state.current.publishedAt||""); } }catch(err){}
           }
           else if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED){ if(!state.shortPlayingId) state.playing=false; }
           renderTimer();
@@ -603,13 +597,13 @@ window.onYouTubeIframeAPIReady=function(){
       }
     }
   });
-  if(pendingVideo){ var p=pendingVideo; pendingVideo=null; playVideo(p.id,p.title); }
+  if(pendingVideo){ var p=pendingVideo; pendingVideo=null; playVideo(p.id,p.title,p.channel||"",p.publishedAt||""); }
 };
-function playVideo(id, title, channel){
+function playVideo(id, title, channel, publishedAt){
   if(state.locked) return;
   if(state.sessionLeft<=0){ lock("1回の時間がおしまいになりました。また休んでから見ようね。"); return; }
-  state.current={id:id,title:title||id,channel:channel||""};
-  incrementPlayCount(id, title||id, channel||"", "video");
+  state.current={id:id,title:title||id,channel:channel||"",publishedAt:publishedAt||""};
+  incrementPlayCount(id, title||id, channel||"", "video", undefined, publishedAt||"");
   $("playerEmpty").style.display="none";
   $("nowTitle").textContent=title||id;
   $("nowChannel").textContent=channel||"";
@@ -617,7 +611,7 @@ function playVideo(id, title, channel){
   if(ytReady && mainPlayer && mainPlayer.loadVideoById){
     mainPlayer.loadVideoById(id);
   } else {
-    pendingVideo={id:id,title:title};
+    pendingVideo={id:id,title:title,channel:channel||"",publishedAt:publishedAt||""};
     // Fallback: direct iframe if API slow
     setTimeout(function(){
       if(pendingVideo && pendingVideo.id===id){
@@ -643,7 +637,7 @@ function searchYouTube(query, duration, maxResults){
   return fetch(url).then(function(r){
     return r.json().then(function(j){
       if(!r.ok){ var msg=(j.error&&j.error.message)||("HTTP "+r.status); throw new Error(msg); }
-      return (j.items||[]).map(function(it){ return {id:it.id.videoId, title:it.snippet.title, channel:it.snippet.channelTitle, thumb:(it.snippet.thumbnails.medium||it.snippet.thumbnails.default||{}).url}; }).filter(function(x){return x.id;});
+      return (j.items||[]).map(function(it){ return {id:it.id.videoId, title:it.snippet.title, channel:it.snippet.channelTitle, thumb:(it.snippet.thumbnails.medium||it.snippet.thumbnails.default||{}).url, publishedAt:it.snippet.publishedAt||""}; }).filter(function(x){return x.id;});
     });
   });
 }
@@ -651,8 +645,9 @@ function searchYouTube(query, duration, maxResults){
    The Data API has no "is a Short / is vertical" field, and its
    videoDuration=short only means "under 4 minutes", so normal horizontal
    videos slip into the Shorts feed. Practical gate: a Short is at most
-   60 seconds. Durations come from videos.list (part=contentDetails),
-   which costs 1 quota unit per call for up to 50 ids at once. */
+   60 seconds. Durations come from videos.list (part=contentDetails,snippet,
+   which also yields each video's upload date), costing 1 quota unit per
+   call for up to 50 ids at once. */
 function parseIsoDuration(s){
   if(!s) return 0;
   var m=String(s).match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/);
@@ -662,12 +657,12 @@ function parseIsoDuration(s){
 function fetchShortDurations(ids){
   var key=apiKey();
   if(!key || !ids || !ids.length) return Promise.resolve({});
-  var url="https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id="+ids.map(function(x){return encodeURIComponent(x);}).join(",")+"&key="+encodeURIComponent(key);
+  var url="https://www.googleapis.com/youtube/v3/videos?part=contentDetails,snippet&id="+ids.map(function(x){return encodeURIComponent(x);}).join(",")+"&key="+encodeURIComponent(key);
   return fetch(url).then(function(r){
     return r.json().then(function(j){
       if(!r.ok){ var msg=(j.error&&j.error.message)||("HTTP "+r.status); throw new Error(msg); }
       var map={};
-      (j.items||[]).forEach(function(it){ map[it.id]=parseIsoDuration(it.contentDetails&&it.contentDetails.duration); });
+      (j.items||[]).forEach(function(it){ map[it.id]={sec:parseIsoDuration(it.contentDetails&&it.contentDetails.duration), publishedAt:(it.snippet&&it.snippet.publishedAt)||""}; });
       return map;
     });
   });
@@ -680,8 +675,8 @@ function searchShorts(query, maxResults){
     if(!items.length) return items;
     var ids=items.map(function(v){ return v.id; });
     return fetchShortDurations(ids).then(function(dmap){
-      var kept=items.filter(function(v){ return typeof dmap[v.id]==="number" && dmap[v.id]<=60; });
-      kept.forEach(function(v){ v.verified=true; });
+      var kept=items.filter(function(v){ return dmap[v.id] && typeof dmap[v.id].sec==="number" && dmap[v.id].sec<=60; });
+      kept.forEach(function(v){ v.verified=true; if(dmap[v.id].publishedAt) v.publishedAt=dmap[v.id].publishedAt; });
       return maxResults ? kept.slice(0,maxResults) : kept;
     }).catch(function(){
       // Duration check failed: fall back to the unfiltered results.
@@ -692,6 +687,26 @@ function searchShorts(query, maxResults){
 }
 $("searchBtn").addEventListener("click", doSearch);
 $("searchInput").addEventListener("keydown",function(e){ if(e.key==="Enter") doSearch(); });
+
+/* ---------- Header search button & collapsible search panels ----------
+   Search UI is hidden by default. The magnifier button in the header
+   (where the app title used to be) toggles the current view's panel:
+   the Shorts panel while Shorts is active, otherwise the Home panel
+   (switching to Home first when another view is showing). Opening a
+   panel focuses its input; running a search closes the panel again. */
+function toggleSearchPanel(){
+  if($("viewShorts").classList.contains("active")){
+    var sp=$("shortsSearchPanel"); sp.classList.toggle("hidden");
+    if(!sp.classList.contains("hidden")) $("shortsQuery").focus();
+    return;
+  }
+  var switched=!$("viewVideo").classList.contains("active");
+  if(switched) showView("Video");
+  var hp=$("homeSearchPanel");
+  if(switched) hp.classList.remove("hidden"); else hp.classList.toggle("hidden");
+  if(!hp.classList.contains("hidden")) $("searchInput").focus();
+}
+$("headerSearchBtn").addEventListener("click", toggleSearchPanel);
 
 /* ---------- Search history & recommendations ---------- */
 var SEARCH_HIST_KEY="ykt_search_history";
@@ -755,10 +770,11 @@ function historyByPlayCount(type){
 function makeVideoCard(v){
   var b=document.createElement("button"); b.type="button"; b.className="vcard";
   var initial=escapeHtml((v.channel||"?").trim().charAt(0)||"?");
+  var meta=[v.channel||"", fmtDate(v.publishedAt)].filter(function(x){return x;}).join(" ・ ");
   b.innerHTML='<div class="thumbWrap"><img alt="" src="'+escapeHtml(v.thumb||thumbFor(v.id))+'"></div>'
     +'<div class="vMeta"><div class="avatar">'+initial+'</div>'
-    +'<div class="vMetaMain"><div class="t">'+escapeHtml(v.title||v.id)+'</div><div class="c">'+escapeHtml(v.channel||"")+'</div></div></div>';
-  b.addEventListener("click",function(){ playVideo(v.id, v.title, v.channel||""); window.scrollTo({top:0,behavior:"smooth"}); });
+    +'<div class="vMetaMain"><div class="t">'+escapeHtml(v.title||v.id)+'</div><div class="c">'+escapeHtml(meta)+'</div></div></div>';
+  b.addEventListener("click",function(){ playVideo(v.id, v.title, v.channel||"", v.publishedAt||""); window.scrollTo({top:0,behavior:"smooth"}); });
   return b;
 }
 function renderInitialHome(){
@@ -768,7 +784,7 @@ function renderInitialHome(){
   grid.innerHTML="";
   $("resultsLabel").classList.toggle("hidden", !list.length);
   list.forEach(function(e){
-    grid.appendChild(makeVideoCard({id:e.id, title:e.title, channel:e.channel||"", thumb:e.thumb||thumbFor(e.id)}));
+    grid.appendChild(makeVideoCard({id:e.id, title:e.title, channel:e.channel||"", thumb:e.thumb||thumbFor(e.id), publishedAt:e.publishedAt||""}));
   });
 }
 renderInitialHome();
@@ -782,6 +798,7 @@ function doSearch(){
   }
   recordSearch(q);
   searchedThisSession=true;
+  $("homeSearchPanel").classList.add("hidden");
   $("resultsLabel").classList.add("hidden");
   $("searchSuggest").innerHTML=""; $("searchSuggest").classList.add("hidden");
   msg.textContent="さがしています…"; msg.className="msg"; grid.innerHTML="";
@@ -842,6 +859,7 @@ function renderShortStage(){
   $("shortPlayerBox").style.visibility = (v && shortsLoadedId===v.id) ? "visible" : "hidden";
   $("shortStageActions").style.display = v ? "flex" : "none";
   $("shortInfoChannel").textContent = (v && v.channel) ? "@"+v.channel : "";
+  $("shortInfoDate").textContent = v ? fmtDate(v.publishedAt) : "";
   $("shortInfoTitle").textContent = v ? (v.title||"") : "";
   $("shortPos").textContent = v ? ((shortsIndex+1)+" / "+shortsList.length) : "";
   $("shortPos").style.display = v ? "block" : "none";
@@ -853,7 +871,15 @@ function renderShortStage(){
 }
 function updateShortOverlay(){
   var v=currentShortVideo();
-  var show = !!(v && shortsViewActive() && !state.locked && (shortNeedsTap || shortsEnded));
+  // The big center button must never cover a playing short: whenever the
+  // player reports PLAYING (or BUFFERING towards it) the overlay stays
+  // hidden, regardless of the tap/ended flags. It shows only when the
+  // short is paused, ended, or still waiting for a tap to start.
+  var st=-1;
+  if(shortsPlayer&&shortsPlayerReady){ try{ st=shortsPlayer.getPlayerState(); }catch(e){} }
+  var playing = (st===1 || st===3);
+  var paused = (st===2);
+  var show = !!(v && shortsViewActive() && !state.locked && !playing && (shortNeedsTap || shortsEnded || paused));
   $("shortPlayOverlay").classList.toggle("hidden", !show);
 }
 function applyShortSound(){
@@ -879,12 +905,12 @@ function ensureShortsPlayer(){
       onStateChange:function(e){
         var v=currentShortVideo(); if(!v) return;
         if(e.data===YT.PlayerState.PLAYING){
-          if(checkUnverifiedShort(v)){ renderTimer(); return; }
-          state.shortPlayingId=v.id; state.playing=true;
-          state.currentShort={id:v.id,title:v.title||"",channel:v.channel||""};
-          recordHistStart(v.id, v.title, v.channel||"", "short");
-          if(!shortCountedForLoad){ shortCountedForLoad=true; incrementPlayCount(v.id, v.title||"", v.channel||"", "short", v.thumb); }
           shortNeedsTap=false; shortsEnded=false;
+          if(checkUnverifiedShort(v)){ renderShortStage(); renderTimer(); return; }
+          state.shortPlayingId=v.id; state.playing=true;
+          state.currentShort={id:v.id,title:v.title||"",channel:v.channel||"",publishedAt:v.publishedAt||""};
+          recordHistStart(v.id, v.title, v.channel||"", "short", undefined, v.publishedAt||"");
+          if(!shortCountedForLoad){ shortCountedForLoad=true; incrementPlayCount(v.id, v.title||"", v.channel||"", "short", v.thumb, v.publishedAt||""); }
           if(shortSoundOn){ try{ shortsPlayer.unMute(); }catch(err){} }
           renderShortStage(); renderTimer();
         }
@@ -896,6 +922,7 @@ function ensureShortsPlayer(){
         }
         else if(e.data===YT.PlayerState.PAUSED){
           if(state.shortPlayingId===v.id){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
+          renderShortStage(); // lets the center play button appear while paused
           renderTimer();
         }
       }
@@ -955,7 +982,7 @@ function loadShortAt(idx){
   shortsIndex=idx; shortsEnded=false; shortNeedsTap=true;
   shortCountedForLoad=false; // counted later, when PLAYING actually starts
   var v=currentShortVideo();
-  state.currentShort={id:v.id,title:v.title||"",channel:v.channel||""};
+  state.currentShort={id:v.id,title:v.title||"",channel:v.channel||"",publishedAt:v.publishedAt||""};
   if(state.shortPlayingId && state.shortPlayingId!==v.id){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
   renderShortStage();
   ensureShortsPlayer();
@@ -986,7 +1013,7 @@ function seedShortsFromHistory(){
   if(shortsFeedSet || shortsList.length) return;
   var list=historyByPlayCount("short");
   if(!list.length) return;
-  buildFeed(list.map(function(e){ return {id:e.id, title:e.title, channel:e.channel||"", thumb:e.thumb||thumbFor(e.id), verified:false}; }));
+  buildFeed(list.map(function(e){ return {id:e.id, title:e.title, channel:e.channel||"", thumb:e.thumb||thumbFor(e.id), publishedAt:e.publishedAt||"", verified:false}; }));
 }
 function kickShorts(){
   if(state.locked) return;
@@ -1013,7 +1040,7 @@ function buildFeed(videos){
   shortsIndex=0; shortsEnded=false; shortNeedsTap=true;
   state.shortPlayingId=null;
   var v=currentShortVideo();
-  state.currentShort = v ? {id:v.id,title:v.title||"",channel:v.channel||""} : null;
+  state.currentShort = v ? {id:v.id,title:v.title||"",channel:v.channel||"",publishedAt:v.publishedAt||""} : null;
   // Any video already in the player belongs to the old playlist; it is
   // stale now and gets replaced by loadShortAt when the view is active.
   if(shortsLoadedId && (!v || shortsLoadedId!==v.id) && !shortsViewActive()) shortsLoadedId=null;
@@ -1084,6 +1111,7 @@ function doShortsSearch(){
     msg.className="msg err"; return;
   }
   recordSearch(q);
+  $("shortsSearchPanel").classList.add("hidden");
   msg.textContent="Shortsをさがしています…"; msg.className="msg";
   searchShorts(q,50).then(function(items){
     if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
