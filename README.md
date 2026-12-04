@@ -44,7 +44,7 @@ https://console.cloud.google.com/apis/credentials?project=youtube-kids-timer
 - 動画の再生自体は API を使わないため、枠を消費しません
 - 枠を超えると課金されるのではなく、その日は検索できなくなります（太平洋時間0時にリセット）
 
-API キーがない場合でも、YouTube 動画の URL または動画 ID を貼り付けて再生できます（ショートの検索にはキーが必要です）。
+検索には API キーが必要です（キー未設定の場合は、過去の視聴履歴からの再生は可能です）。
 
 ## 使い方
 

@@ -184,34 +184,19 @@
         <div class="histLabel">まえにさがした言葉</div>
         <div class="chips" id="searchHistChips" aria-label="まえにさがした言葉"></div>
       </div>
-      <div class="chips" id="chipRow" aria-label="カテゴリ">
-        <button class="chip" type="button" data-q="">すべて</button>
-        <button class="chip" type="button" data-q="うた">うた</button>
-        <button class="chip" type="button" data-q="電車">電車</button>
-        <button class="chip" type="button" data-q="恐竜">恐竜</button>
-        <button class="chip" type="button" data-q="ダンス">ダンス</button>
-        <button class="chip" type="button" data-q="どうぶつ">どうぶつ</button>
-      </div>
       <div id="noKeyNotice"></div>
       <div class="msg" id="searchMsg"></div>
       <div class="playerWrap" id="playerWrap">
         <div id="player"></div>
         <div class="playerEmpty" id="playerEmpty">
           <div class="big">▶ 見たい動画をえらんでね</div>
-          <div class="small">上で検索するか、下の「URLではる」から<br>YouTubeのリンクをはって再生できます。</div>
+          <div class="small">上で検索して、見たい動画をえらんでね。</div>
         </div>
       </div>
       <div class="nowTitle" id="nowTitle"></div>
       <div class="nowChannel" id="nowChannel"></div>
+      <div class="histLabel hidden" id="resultsLabel" style="margin-top:14px">よく見ている動画</div>
       <div class="grid" id="results"></div>
-      <details class="pasteBox" open>
-        <summary>🔗 URLではる（APIキーなしでも使えます）</summary>
-        <div class="searchRow" style="margin-top:8px">
-          <input type="text" id="urlInput" placeholder="YouTubeのURL または 動画IDをはる" autocomplete="off" />
-          <button class="btn" id="urlPlayBtn" type="button">再生する</button>
-        </div>
-        <div class="msg" id="urlMsg"></div>
-      </details>
     </div>
   </section>
 
@@ -227,15 +212,7 @@
         <div class="histLabel">まえにさがした言葉</div>
         <div class="chips" id="shortsHistChips" aria-label="まえにさがした言葉"></div>
       </div>
-      <div style="padding:0 14px"><div class="msg" id="shortsMsg"></div>
-        <details class="pasteBox">
-          <summary>🔗 URLでShortsを追加する</summary>
-          <div class="searchRow" style="margin-top:8px">
-            <input type="text" id="shortUrlInput" placeholder="ShortsのURLをはる" autocomplete="off" />
-            <button class="btn" id="shortUrlBtn" type="button">追加する</button>
-          </div>
-        </details>
-      </div>
+      <div style="padding:0 14px"><div class="msg" id="shortsMsg"></div></div>
       <div class="shortStage" id="shortStage">
         <div class="shortStageInner" id="shortStageInner">
           <div class="shortPlayerBox" id="shortPlayerBox" style="visibility:hidden"><div id="shortPlayerHolder"></div></div>
@@ -409,8 +386,19 @@ function recordHistStart(id, title, channel, type, thumb){
   for(var i=0;i<a.length;i++){ if(a[i].id===id && a[i].type===type){ idx=i; break; } }
   var e;
   if(idx>=0){ e=a.splice(idx,1)[0]; if(title) e.title=title; if(channel) e.channel=channel; if(thumb) e.thumb=thumb; e.lastWatchedAt=now; }
-  else { e={id:id, title:title||id, channel:channel||"", type:type, thumb:thumbFor(id,thumb), firstWatchedAt:now, lastWatchedAt:now, seconds:0}; }
+  else { e={id:id, title:title||id, channel:channel||"", type:type, thumb:thumbFor(id,thumb), firstWatchedAt:now, lastWatchedAt:now, seconds:0, playCount:0}; }
   a.unshift(e); saveAllHistory(a);
+}
+/* Count one playback start. Called exactly once per fresh load (from
+   playVideo / loadShortAt) — never from PLAYING state handlers or
+   recordHistStart, so pause/resume does not recount. Entries stored
+   before playCount existed are treated as 0. */
+function incrementPlayCount(id, title, channel, type, thumb){
+  if(!id) return;
+  recordHistStart(id, title, channel, type, thumb);
+  var a=getAllHistory();
+  for(var i=0;i<a.length;i++){ if(a[i].id===id && a[i].type===type){ a[i].playCount=(a[i].playCount||0)+1; break; } }
+  saveAllHistory(a);
 }
 function addAllHistorySecond(id, title, channel, type){
   if(!id) return;
@@ -449,7 +437,7 @@ function renderHistoryAll(){
       var row=document.createElement("button"); row.type="button"; row.className="histRow";
       row.innerHTML='<img alt="" class="'+(e.type==="short"?"shortThumb":"")+'" src="'+escapeHtml(e.thumb||thumbFor(e.id))+'">'
         +'<div><div class="hTitle">'+escapeHtml(e.title||e.id)+'</div>'
-        +'<div class="hMeta">'+escapeHtml(e.channel||"")+(e.channel?"<br>":"")+when+' に見た ・ 合計 約'+fmtMin(e.seconds||0)+(e.type==="short"?" ・ Shorts":"")+'</div></div>';
+        +'<div class="hMeta">'+escapeHtml(e.channel||"")+(e.channel?"<br>":"")+when+' に見た ・ 再生'+(e.playCount||0)+'回 ・ 合計 約'+fmtMin(e.seconds||0)+(e.type==="short"?" ・ Shorts":"")+'</div></div>';
       row.addEventListener("click",function(){
         if(e.type==="short"){ buildFeed([{id:e.id,title:e.title,channel:e.channel||""}]); showView("Shorts"); }
         else { playVideo(e.id, e.title, e.channel||""); window.scrollTo({top:0,behavior:"smooth"}); }
@@ -479,6 +467,7 @@ function showView(name){
     $("nav"+n).classList.toggle("active", n===name);
   });
   if(name!=="Shorts"){ pauseAllShorts(); }
+  if(name==="Video"){ renderInitialHome(); }
   if(name==="Shorts"){ kickShorts(); }
   if(name==="Parent"){ resetPinGate(); }
   if(name==="History"){ renderHistoryAll(); }
@@ -590,7 +579,7 @@ $("lockNowBtn").addEventListener("click",function(){ lock("保護者操作でロ
 function renderNoKeyNotice(){
   var el=$("noKeyNotice");
   if(localStorage.getItem(LS.apiKey)){ el.innerHTML=""; return; }
-  el.innerHTML='<div class="notice">🔑 <b>検索を使うにはAPIキーが必要です。</b> 保護者設定（下の「保護者」）で無料キーの取得方法と入力欄をご案内しています。キーがなくても、下の「URLではる」から動画を再生できます。</div>';
+  el.innerHTML='<div class="notice">🔑 <b>検索を使うにはAPIキーが必要です。</b> 保護者設定（下の「保護者」）で無料キーの取得方法と入力欄をご案内しています。検索を使うときは、保護者設定でAPIキーを入れてください。</div>';
 }
 renderNoKeyNotice();
 
@@ -615,18 +604,11 @@ window.onYouTubeIframeAPIReady=function(){
   });
   if(pendingVideo){ var p=pendingVideo; pendingVideo=null; playVideo(p.id,p.title); }
 };
-function extractId(input){
-  if(!input) return null;
-  input=input.trim();
-  if(/^[A-Za-z0-9_-]{11}$/.test(input)) return input;
-  var m=input.match(/[?&]v=([A-Za-z0-9_-]{11})/) || input.match(/youtu\.be\/([A-Za-z0-9_-]{11})/) || input.match(/\/shorts\/([A-Za-z0-9_-]{11})/) || input.match(/\/embed\/([A-Za-z0-9_-]{11})/) || input.match(/\/live\/([A-Za-z0-9_-]{11})/);
-  return m?m[1]:null;
-}
 function playVideo(id, title, channel){
   if(state.locked) return;
   if(state.sessionLeft<=0){ lock("1回の時間がおしまいになりました。また休んでから見ようね。"); return; }
   state.current={id:id,title:title||id,channel:channel||""};
-  recordHistStart(id, title||id, channel||"", "video");
+  incrementPlayCount(id, title||id, channel||"", "video");
   $("playerEmpty").style.display="none";
   $("nowTitle").textContent=title||id;
   $("nowChannel").textContent=channel||"";
@@ -651,13 +633,6 @@ function showViewKeep(name){
     $("nav"+n).classList.toggle("active", n===name);
   });
 }
-$("urlPlayBtn").addEventListener("click",function(){
-  var id=extractId($("urlInput").value);
-  if(!id){ $("urlMsg").textContent="URLまたは動画IDを読み取れませんでした。YouTubeの動画ページのURLをはってください。"; $("urlMsg").className="msg err"; return; }
-  $("urlMsg").textContent=""; playVideo(id, "URLから再生");
-});
-$("urlInput").addEventListener("keydown",function(e){ if(e.key==="Enter") $("urlPlayBtn").click(); });
-
 /* ---------- Search (Data API) ---------- */
 function apiKey(){ return localStorage.getItem(LS.apiKey)||""; }
 function searchYouTube(query, duration, maxResults){
@@ -698,7 +673,7 @@ function fetchShortDurations(ids){
 }
 /* Search that returns only videos of 60 seconds or less, marked
    verified=true (already duration-checked, so the player-side check
-   for unverified URL-added entries is skipped for them). */
+   for unverified entries is skipped for them). */
 function searchShorts(query, maxResults){
   return searchYouTube(query+" #shorts","short",50).then(function(items){
     if(!items.length) return items;
@@ -714,13 +689,6 @@ function searchShorts(query, maxResults){
     });
   });
 }
-document.querySelectorAll("#chipRow .chip").forEach(function(ch){
-  ch.addEventListener("click",function(){
-    var q=ch.getAttribute("data-q");
-    if(q){ $("searchInput").value=q; }
-    doSearch();
-  });
-});
 $("searchBtn").addEventListener("click", doSearch);
 $("searchInput").addEventListener("keydown",function(e){ if(e.key==="Enter") doSearch(); });
 
@@ -772,28 +740,55 @@ function renderSuggest(){
 }
 $("searchInput").addEventListener("input", renderSuggest);
 renderSearchHistChips();
+
+/* ---------- Initial Home / Shorts lists from watch history ----------
+   Before any search runs in this session, Home shows the videos the
+   child already watches most (history entries sorted by playCount),
+   and the Shorts feed is seeded the same way from short entries. */
+var searchedThisSession=false;
+function historyByPlayCount(type){
+  return getAllHistory().filter(function(e){ return e.type===type; }).sort(function(x,y){
+    return ((y.playCount||0)-(x.playCount||0)) || String(y.lastWatchedAt||"").localeCompare(String(x.lastWatchedAt||""));
+  });
+}
+function makeVideoCard(v){
+  var b=document.createElement("button"); b.type="button"; b.className="vcard";
+  var initial=escapeHtml((v.channel||"?").trim().charAt(0)||"?");
+  b.innerHTML='<div class="thumbWrap"><img alt="" src="'+escapeHtml(v.thumb||thumbFor(v.id))+'"></div>'
+    +'<div class="vMeta"><div class="avatar">'+initial+'</div>'
+    +'<div class="vMetaMain"><div class="t">'+escapeHtml(v.title||v.id)+'</div><div class="c">'+escapeHtml(v.channel||"")+'</div></div></div>';
+  b.addEventListener("click",function(){ playVideo(v.id, v.title, v.channel||""); window.scrollTo({top:0,behavior:"smooth"}); });
+  return b;
+}
+function renderInitialHome(){
+  if(searchedThisSession) return;
+  var grid=$("results"); if(!grid) return;
+  var list=historyByPlayCount("video");
+  grid.innerHTML="";
+  $("resultsLabel").classList.toggle("hidden", !list.length);
+  list.forEach(function(e){
+    grid.appendChild(makeVideoCard({id:e.id, title:e.title, channel:e.channel||"", thumb:e.thumb||thumbFor(e.id)}));
+  });
+}
+renderInitialHome();
 function doSearch(){
   var q=$("searchInput").value.trim();
   var msg=$("searchMsg"), grid=$("results");
   if(!q){ msg.textContent="さがす言葉を入れてね。"; msg.className="msg"; return; }
   if(!apiKey()){
-    msg.textContent="検索にはAPIキーが必要です。保護者設定でキーを入れてください。キーがない場合は下の「URLではる」を使ってください。";
+    msg.textContent="検索にはAPIキーが必要です。保護者設定（下の「保護者」）でキーを入れてください。";
     msg.className="msg err"; return;
   }
   recordSearch(q);
+  searchedThisSession=true;
+  $("resultsLabel").classList.add("hidden");
   $("searchSuggest").innerHTML=""; $("searchSuggest").classList.add("hidden");
   msg.textContent="さがしています…"; msg.className="msg"; grid.innerHTML="";
   searchYouTube(q,"any",50).then(function(items){
     if(!items.length){ msg.textContent="見つかりませんでした。別の言葉でさがしてみてね。"; return; }
     msg.textContent=items.length+"件見つかりました。タップすると再生します。";
     items.forEach(function(v){
-      var b=document.createElement("button"); b.type="button"; b.className="vcard";
-      var initial=escapeHtml((v.channel||"?").trim().charAt(0)||"?");
-      b.innerHTML='<div class="thumbWrap"><img alt="" src="'+v.thumb+'"></div>'
-        +'<div class="vMeta"><div class="avatar">'+initial+'</div>'
-        +'<div class="vMetaMain"><div class="t">'+escapeHtml(v.title)+'</div><div class="c">'+escapeHtml(v.channel||"")+'</div></div></div>';
-      b.addEventListener("click",function(){ playVideo(v.id, v.title, v.channel); window.scrollTo({top:0,behavior:"smooth"}); });
-      grid.appendChild(b);
+      grid.appendChild(makeVideoCard(v));
     });
     // Also fetch Shorts for the same word and load them into the Shorts feed (no view switch)
     searchShorts(q,50).then(function(sitems){
@@ -916,11 +911,12 @@ function tryStartShort(){
     shortsPlayer.playVideo();
   }catch(e){}
 }
-/* Entries added by URL without an API key could not be duration-checked
-   beforehand (verified is falsy). Once such an entry starts playing, ask
-   the player for its real duration: over 60 seconds means it is not a
-   Short, so drop it from the playlist and move on. Returns true when the
-   entry was removed. */
+/* Entries that were not duration-checked beforehand (verified is falsy
+   — e.g. shorts replayed from the history tab, or seeded from watch
+   history). Once such an entry starts playing, ask the player for its
+   real duration: over 60 seconds means it is not a Short, so drop it
+   from the playlist and move on. Returns true when the entry was
+   removed. */
 function checkUnverifiedShort(v){
   if(!v || v.verified || v._durChecked) return false;
   var d=0; try{ d=shortsPlayer.getDuration()||0; }catch(e){}
@@ -937,7 +933,6 @@ function checkUnverifiedShort(v){
 }
 function removeCurrentShortTooLong(){
   var removed=shortsList.splice(shortsIndex,1)[0];
-  if(removed){ var mi=manualShorts.indexOf(removed); if(mi>=0) manualShorts.splice(mi,1); }
   var msg=$("shortsMsg");
   msg.textContent="60秒より長い動画だったので、ショートから外しました。";
   msg.className="msg err";
@@ -956,6 +951,7 @@ function loadShortAt(idx){
   if(idx<0||idx>=shortsList.length) return;
   shortsIndex=idx; shortsEnded=false; shortNeedsTap=true;
   var v=currentShortVideo();
+  incrementPlayCount(v.id, v.title||"", v.channel||"", "short", v.thumb);
   state.currentShort={id:v.id,title:v.title||"",channel:v.channel||""};
   if(state.shortPlayingId && state.shortPlayingId!==v.id){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
   renderShortStage();
@@ -979,12 +975,23 @@ function goShort(delta){
   try{ if(mainPlayer&&mainPlayer.pauseVideo) mainPlayer.pauseVideo(); }catch(e){}
   loadShortAt(n);
 }
+/* Seed the Shorts feed from watch history (most-played shorts first)
+   until a search populates the feed in this session. Seeded entries are
+   verified:false so the playback-time 60-second check still applies. */
+var shortsFeedSet=false;
+function seedShortsFromHistory(){
+  if(shortsFeedSet || shortsList.length) return;
+  var list=historyByPlayCount("short");
+  if(!list.length) return;
+  buildFeed(list.map(function(e){ return {id:e.id, title:e.title, channel:e.channel||"", thumb:e.thumb||thumbFor(e.id), verified:false}; }));
+}
 function kickShorts(){
   if(state.locked) return;
+  seedShortsFromHistory();
   if(!shortsList.length){ renderShortStage(); return; }
   renderShortStage();
-  ensureShortsPlayer();
-  if(!shortsPlayer||!shortsPlayerReady) return; // onReady calls tryStartShort
+  if(!shortsPlayer){ loadShortAt(shortsIndex); return; } // creates the player; onReady starts playback
+  if(!shortsPlayerReady) return; // onReady calls tryStartShort
   var v=currentShortVideo();
   if(shortsLoadedId!==v.id){ loadShortAt(shortsIndex); return; }
   var st=-1; try{ st=shortsPlayer.getPlayerState(); }catch(e){}
@@ -998,6 +1005,7 @@ function isMainPlaying(){
   try{ return mainPlayer && mainPlayer.getPlayerState && mainPlayer.getPlayerState()===1; }catch(e){ return false; }
 }
 function buildFeed(videos){
+  shortsFeedSet=true;
   shortsList=(videos||[]).slice();
   shortsIndex=0; shortsEnded=false; shortNeedsTap=true;
   state.shortPlayingId=null;
@@ -1069,7 +1077,7 @@ function doShortsSearch(){
   var q=$("shortsQuery").value.trim(); var msg=$("shortsMsg");
   if(!q){ msg.textContent="さがす言葉を入れてね。"; msg.className="msg"; return; }
   if(!apiKey()){
-    msg.textContent="Shorts検索にはAPIキーが必要です。保護者設定でキーを入れてください。キーなしでは下の「URLでShortsを追加する」が使えます。";
+    msg.textContent="Shorts検索にはAPIキーが必要です。保護者設定（下の「保護者」）でキーを入れてください。";
     msg.className="msg err"; return;
   }
   recordSearch(q);
@@ -1082,39 +1090,6 @@ function doShortsSearch(){
     msg.textContent="検索できませんでした："+err.message; msg.className="msg err";
   });
 }
-var manualShorts=[];
-$("shortUrlBtn").addEventListener("click",function(){
-  var id=extractId($("shortUrlInput").value);
-  var msg=$("shortsMsg");
-  if(!id){ msg.textContent="ShortsのURLを読み取れませんでした。"; msg.className="msg err"; return; }
-  function addManual(verified){
-    manualShorts.push({id:id,title:"URLから追加したShorts",verified:verified});
-    $("shortUrlInput").value="";
-    msg.textContent="追加しました。フィードを表示します。"; msg.className="msg";
-    buildFeed(manualShorts.slice());
-  }
-  if(apiKey()){
-    // With a key, check the length first: over 60 seconds is not a Short.
-    msg.textContent="動画の長さを調べています…"; msg.className="msg";
-    fetchShortDurations([id]).then(function(dmap){
-      var d=dmap[id];
-      if(typeof d==="number" && d>60){
-        msg.textContent="これは60秒より長いので、ショートには入れませんでした。"; msg.className="msg err";
-        return;
-      }
-      addManual(true);
-    }).catch(function(){
-      // Could not check; add unverified and let the player-side
-      // duration check (checkUnverifiedShort) catch it if too long.
-      addManual(false);
-    });
-    return;
-  }
-  // No key: cannot check now, so add unverified; the player-side check
-  // runs when the entry first plays.
-  addManual(false);
-});
-
 /* ---------- Timer & lock ---------- */
 function lock(reason){
   if(state.locked) return;
