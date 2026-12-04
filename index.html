@@ -389,10 +389,11 @@ function recordHistStart(id, title, channel, type, thumb){
   else { e={id:id, title:title||id, channel:channel||"", type:type, thumb:thumbFor(id,thumb), firstWatchedAt:now, lastWatchedAt:now, seconds:0, playCount:0}; }
   a.unshift(e); saveAllHistory(a);
 }
-/* Count one playback start. Called exactly once per fresh load (from
-   playVideo / loadShortAt) — never from PLAYING state handlers or
-   recordHistStart, so pause/resume does not recount. Entries stored
-   before playCount existed are treated as 0. */
+/* Count one playback start. Called exactly once per fresh load: for
+   main videos from playVideo; for Shorts from the player's PLAYING
+   handler, guarded by shortCountedForLoad (reset on every loadShortAt)
+   so merely opening the Shorts tab — or pause/resume — does not count.
+   Entries stored before playCount existed are treated as 0. */
 function incrementPlayCount(id, title, channel, type, thumb){
   if(!id) return;
   recordHistStart(id, title, channel, type, thumb);
@@ -823,6 +824,7 @@ var shortsPlayerReady=false;
 var shortsLoadedId=null;  // video id currently loaded/cued in the player
 var shortNeedsTap=false;  // current item has not reached PLAYING yet
 var shortsEnded=false;    // last item finished; overlay tap replays it
+var shortCountedForLoad=false; // current short's play already counted for this load
 function speakerSvg(on){
   if(on) return '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
   return '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -881,6 +883,7 @@ function ensureShortsPlayer(){
           state.shortPlayingId=v.id; state.playing=true;
           state.currentShort={id:v.id,title:v.title||"",channel:v.channel||""};
           recordHistStart(v.id, v.title, v.channel||"", "short");
+          if(!shortCountedForLoad){ shortCountedForLoad=true; incrementPlayCount(v.id, v.title||"", v.channel||"", "short", v.thumb); }
           shortNeedsTap=false; shortsEnded=false;
           if(shortSoundOn){ try{ shortsPlayer.unMute(); }catch(err){} }
           renderShortStage(); renderTimer();
@@ -950,8 +953,8 @@ function removeCurrentShortTooLong(){
 function loadShortAt(idx){
   if(idx<0||idx>=shortsList.length) return;
   shortsIndex=idx; shortsEnded=false; shortNeedsTap=true;
+  shortCountedForLoad=false; // counted later, when PLAYING actually starts
   var v=currentShortVideo();
-  incrementPlayCount(v.id, v.title||"", v.channel||"", "short", v.thumb);
   state.currentShort={id:v.id,title:v.title||"",channel:v.channel||""};
   if(state.shortPlayingId && state.shortPlayingId!==v.id){ state.shortPlayingId=null; if(!isMainPlaying()) state.playing=false; }
   renderShortStage();
